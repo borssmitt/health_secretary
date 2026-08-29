@@ -15,7 +15,7 @@ services:
       retries: 10
 
   web:
-    build: .
+    image: borssmitt/health-secretary:0.1.0
     restart: unless-stopped
     env_file:
       - .env
@@ -27,7 +27,7 @@ services:
       - "8000"
 
   bot:
-    build: .
+    image: borssmitt/health-secretary:0.1.0
     restart: unless-stopped
     env_file:
       - .env
