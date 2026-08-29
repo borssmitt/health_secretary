@@ -219,3 +219,6 @@ def activity_today(request):
         "calories_burned": activity.calories_burned if activity else None,
         "distance_km": activity.distance_km if activity else None,
     })
+
+def health(request):
+    return JsonResponse({"status": "ok"})

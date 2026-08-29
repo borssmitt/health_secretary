@@ -11,4 +11,5 @@ urlpatterns = [
     path("feedback/", views.feedback_view, name="feedback"),
     path("api/activity/sync/", views.sync_activity, name="sync_activity"),
     path("api/activity/today/", views.activity_today, name="activity_today"),
+    path("health/", views.health, name="health"),
 ]
