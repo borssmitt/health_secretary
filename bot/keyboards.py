@@ -1,0 +1,171 @@
+from aiogram.types import (
+    ReplyKeyboardMarkup,
+    KeyboardButton,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+)
+
+# Текст кнопки -> код категории в базе (совпадает с CATEGORY_CHOICES в diary/models.py)
+# Разделы «Занятия», «Настроение» и «Настройки» обрабатываются отдельной логикой
+# (не просто «жди диктовку»), поэтому их тут нет — см. handlers.py
+BUTTON_TO_CATEGORY = {
+    "🍽 Питание": "nutrition",
+    "💊 Медицина": "medicine",
+    "❤️ Давление": "pressure",
+    "⚖️ Вес": "weight",
+}
+
+EXERCISE_BUTTON = "🏃 Занятия"
+MOOD_BUTTON = "😊 Настроение"
+CALENDAR_BUTTON = "📅 Календарь"
+SETTINGS_BUTTON = "⚙️ Настройки"
+AI_BUTTON = "🤖 AI-консультант"
+
+CATEGORY_ICONS = {
+    "nutrition": "🍽",
+    "exercise": "🏃",
+    "medicine": "💊",
+    "pressure": "❤️",
+    "weight": "⚖️",
+    "mood": "😊",
+    "other": "📝",
+}
+
+WEEKDAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+
+
+def main_keyboard() -> ReplyKeyboardMarkup:
+    """Постоянная клавиатура внизу экрана с разделами."""
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="🍽 Питание"), KeyboardButton(text=EXERCISE_BUTTON)],
+            [KeyboardButton(text="💊 Медицина"), KeyboardButton(text="❤️ Давление")],
+            [KeyboardButton(text="⚖️ Вес"), KeyboardButton(text=MOOD_BUTTON)],
+            [KeyboardButton(text=CALENDAR_BUTTON), KeyboardButton(text=SETTINGS_BUTTON)],
+            [KeyboardButton(text=AI_BUTTON)],
+        ],
+        resize_keyboard=True,
+        is_persistent=True,
+    )
+
+
+def calendar_categories_keyboard() -> InlineKeyboardMarkup:
+    """Inline-меню выбора раздела для просмотра прогресса за 30 дней."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🍽 Питание", callback_data="catview:nutrition")],
+            [InlineKeyboardButton(text="🏃 Занятия", callback_data="catview:exercise")],
+            [InlineKeyboardButton(text="💊 Медицина", callback_data="catview:medicine")],
+            [InlineKeyboardButton(text="❤️ Давление", callback_data="catview:pressure")],
+            [InlineKeyboardButton(text="⚖️ Вес", callback_data="catview:weight")],
+            [InlineKeyboardButton(text="😊 Настроение", callback_data="catview:mood")],
+            [InlineKeyboardButton(text="📋 Всё вместе", callback_data="catview:all")],
+        ]
+    )
+
+
+def medicine_extra_keyboard() -> InlineKeyboardMarkup:
+    """Показывается вместе с сообщением при выборе раздела «Медицина» —
+    отдельно от голосовой заметки о разовом приёме."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="⚙️ Настроить приём (расписание)", callback_data="medsetup:start")],
+        ]
+    )
+
+
+def med_taken_keyboard(medication_id: int, date_str: str) -> InlineKeyboardMarkup:
+    """Кнопка под напоминанием — отметить, что лекарство реально принято."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Принял", callback_data=f"medtaken:{medication_id}:{date_str}")],
+        ]
+    )
+
+
+def scale_keyboard(prefix: str) -> InlineKeyboardMarkup:
+    """Шкала 1-10 одним тапом. prefix определяет, куда пойдёт ответ
+    (например 'mood' для настроения, 'exrate' для оценки тренировки)."""
+    row1 = [InlineKeyboardButton(text=str(n), callback_data=f"{prefix}:{n}") for n in range(1, 6)]
+    row2 = [InlineKeyboardButton(text=str(n), callback_data=f"{prefix}:{n}") for n in range(6, 11)]
+    return InlineKeyboardMarkup(inline_keyboard=[row1, row2])
+
+
+def exercise_menu_keyboard() -> InlineKeyboardMarkup:
+    """Меню раздела «Занятия»."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📋 Мой план на сегодня", callback_data="ex:today")],
+            [InlineKeyboardButton(text="✏️ Настроить план на неделю", callback_data="ex:setplan")],
+            [InlineKeyboardButton(text="✅ Тренировка выполнена", callback_data="ex:done")],
+        ]
+    )
+
+
+def chart_period_keyboard(category: str) -> InlineKeyboardMarkup:
+    """Выбор периода для графика после просмотра прогресса по разделу."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="Неделя", callback_data=f"chart:{category}:7"),
+                InlineKeyboardButton(text="Месяц", callback_data=f"chart:{category}:30"),
+                InlineKeyboardButton(text="Год", callback_data=f"chart:{category}:365"),
+            ]
+        ]
+    )
+
+
+def sex_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="Мужской", callback_data="profile:sex:male"),
+                InlineKeyboardButton(text="Женский", callback_data="profile:sex:female"),
+            ]
+        ]
+    )
+
+
+def goal_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📉 Похудение", callback_data="profile:goal:lose")],
+            [InlineKeyboardButton(text="⚖️ Поддержание веса", callback_data="profile:goal:maintain")],
+            [InlineKeyboardButton(text="📈 Набор массы", callback_data="profile:goal:gain")],
+        ]
+    )
+
+
+def profile_edit_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="✏️ Изменить профиль", callback_data="profile:restart")]]
+    )
+
+
+def checkin_settings_keyboard(enabled: bool) -> InlineKeyboardMarkup:
+    toggle_text = "⛔ Выключить" if enabled else "✅ Включить"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=toggle_text, callback_data="checkin:toggle")],
+            [InlineKeyboardButton(text="⏰ Изменить время", callback_data="checkin:settime")],
+        ]
+    )
+def settings_menu_keyboard() -> InlineKeyboardMarkup:
+    """Меню раздела «Настройки»."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="👤 Профиль и норма калорий", callback_data="settings:profile")],
+            [InlineKeyboardButton(text="💊 Расписание лекарств", callback_data="medsetup:start")],
+            [InlineKeyboardButton(text="🎯 Цель по весу", callback_data="settings:goal")],
+            [InlineKeyboardButton(text="⌚ Синхронизация с часами", callback_data="settings:sync")],
+            [InlineKeyboardButton(text="⏰ Опорное время (скоро)", callback_data="settings:anchor")],
+            [InlineKeyboardButton(text="🌙 Вечерний чек-ин", callback_data="settings:checkin")],
+            [InlineKeyboardButton(text="🕐 Часовой пояс (скоро)", callback_data="settings:tz")],
+        ]
+    )
+
+
+def sync_settings_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="🔄 Обновить ключ", callback_data="sync:regenerate")]]
+    )

@@ -1,0 +1,29 @@
+{% extends "webapp/base.html" %}
+{% block content %}
+<section class="form-page">
+  <div class="container">
+    <div class="form-card">
+      <span class="eyebrow">Мы слушаем</span>
+      <h2 style="margin-bottom: 24px;">Обратная связь</h2>
+      <p style="margin-bottom: 24px;">Что понравилось, что сломалось, чего не хватает — пиши, читаем всё.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_name">Имя (необязательно)</label>
+          {{ form.name }}
+        </div>
+        <div class="field">
+          <label for="id_email">Email (необязательно, если хочешь ответ)</label>
+          {{ form.email }}
+        </div>
+        <div class="field">
+          <label for="id_message">Сообщение</label>
+          {{ form.message }}
+          {% if form.message.errors %}<div class="errors">{{ form.message.errors.0 }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Отправить</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

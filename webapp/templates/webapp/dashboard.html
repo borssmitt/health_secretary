@@ -1,0 +1,53 @@
+{% extends "webapp/base.html" %}
+{% block content %}
+<section class="form-page">
+  <div class="container">
+    <div class="dashboard-card">
+      {% if telegram_profile %}
+        <div class="status-badge">✅ Telegram подключён</div>
+        <h2>Готово, {{ user.email }}</h2>
+        <p>Бот привязан к этому аккаунту{% if telegram_profile.username %} (@{{ telegram_profile.username }}){% endif %}.
+           Дальше всё происходит прямо в Telegram — просто открой чат с ботом.</p>
+
+        {% if android_link %}
+          <div class="android-connect-block">
+            <span class="eyebrow">ANDROID</span>
+            <h3>Подключить шаги с телефона</h3>
+            <p>Установите приложение Health Secretary Sync. Затем нажмите кнопку ниже на Android — приложение получит безопасную ссылку на ваш аккаунт. После этого нужно разрешить только доступ к шагам в Health Connect.</p>
+            <a href="{{ android_link }}" class="btn btn-primary">📱 Подключить Android</a>
+            {% if android_qr_data_uri %}
+              <div class="qr-block">
+                <p class="qr-caption">Если кабинет открыт на компьютере — отсканируйте QR-код камерой телефона</p>
+                <img src="{{ android_qr_data_uri }}" alt="QR-код подключения Android" class="qr-image">
+              </div>
+            {% endif %}
+            <p class="qr-hint">Ссылка содержит персональный ключ синхронизации. Не передавайте QR-код и ссылку другим людям.</p>
+          </div>
+        {% endif %}
+      {% else %}
+        <span class="eyebrow">Шаг 2 из 2</span>
+        <h2>Подключи Telegram</h2>
+        <p>Один клик — и бот будет знать, что это ты. Дальше вся работа с дневником происходит в чате.</p>
+
+        {% if bot_username_configured %}
+          <a href="{{ link_url }}" class="btn btn-primary" target="_blank" rel="noopener">Открыть в Telegram</a>
+
+          {% if qr_data_uri %}
+            <div class="qr-block">
+              <div class="qr-divider"><span>или</span></div>
+              <p class="qr-caption">Сканируй с телефона</p>
+              <img src="{{ qr_data_uri }}" alt="QR-код для перехода в Telegram" class="qr-image">
+            </div>
+          {% endif %}
+
+          <p class="qr-hint">Ссылка одноразовая и рабочая только для этого аккаунта.</p>
+        {% else %}
+          <div class="alert alert-error">
+            Бот пока не настроен для веб-подключения (не задан TELEGRAM_BOT_USERNAME в .env на сервере).
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

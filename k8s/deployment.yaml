@@ -1,0 +1,42 @@
+# ВАЖНО: replicas всегда = 1. Бот работает через long polling к Telegram API —
+# два одновременных пода будут дублировать ответы и мешать друг другу.
+# Отказоустойчивость тут даёт не масштабирование, а автоматический рестарт
+# упавшего пода средствами Kubernetes.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: health-secretary-bot
+  namespace: health-secretary
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # не Rolling — иначе на секунду будет 2 пода одновременно (дублирование polling)
+  selector:
+    matchLabels:
+      app: health-secretary-bot
+  template:
+    metadata:
+      labels:
+        app: health-secretary-bot
+    spec:
+      containers:
+        - name: bot
+          image: registry.digitalocean.com/YOUR_REGISTRY_NAME/health-secretary-bot:latest
+          envFrom:
+            - secretRef:
+                name: health-secretary-env
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: health-secretary-data

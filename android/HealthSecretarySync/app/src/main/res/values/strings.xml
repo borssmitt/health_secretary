@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Health Secretary</string>
+    <string name="health_connect_rationale">Health Secretary читает только количество шагов из Health Connect, чтобы синхронизировать вашу ежедневную активность с личным дневником.</string>
+</resources>

@@ -1,0 +1,1211 @@
+import os
+import tempfile
+from datetime import datetime, date, timedelta
+from pathlib import Path
+
+from django.db import models
+from django.conf import settings as django_settings
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+from aiogram import Router, F
+from aiogram.types import Message, CallbackQuery, FSInputFile, ErrorEvent
+from aiogram.filters import Command, CommandObject, ExceptionTypeFilter
+from aiogram.exceptions import TelegramForbiddenError
+from aiogram.fsm.context import FSMContext
+from asgiref.sync import sync_to_async
+
+from diary.models import TelegramUser, Entry, Medication, ReminderLog, WeeklyPlan, CheckinLog, DailyActivity, CATEGORY_LABELS
+from webapp.models import TelegramLinkToken
+from .transcribe import transcribe_audio
+from .vision import estimate_calories
+from .parsing import extract_weight, extract_pressure, parse_weekly_plan, parse_single_time, parse_multiple_times
+from .states import MedSetup, ExercisePlanSetup, GoalSetup, CheckinSetup, ProfileSetup
+from .charts import build_line_chart, build_pressure_chart, build_frequency_chart
+from .calories import calculate_targets, GOAL_LABELS
+from .consultant import build_user_summary, get_consultant_response
+from .keyboards import (
+    main_keyboard,
+    calendar_categories_keyboard,
+    medicine_extra_keyboard,
+    med_taken_keyboard,
+    scale_keyboard,
+    exercise_menu_keyboard,
+    settings_menu_keyboard,
+    chart_period_keyboard,
+    checkin_settings_keyboard,
+    sex_keyboard,
+    goal_keyboard,
+    profile_edit_keyboard,
+    sync_settings_keyboard,
+    BUTTON_TO_CATEGORY,
+    EXERCISE_BUTTON,
+    MOOD_BUTTON,
+    CALENDAR_BUTTON,
+    SETTINGS_BUTTON,
+    AI_BUTTON,
+    CATEGORY_ICONS,
+    WEEKDAYS_SHORT,
+)
+from .calendar_view import build_month_keyboard, shift_month
+
+router = Router()
+
+VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
+
+
+def get_version() -> str:
+    try:
+        return VERSION_FILE.read_text().strip()
+    except FileNotFoundError:
+        return "неизвестна"
+
+
+# ---------- вспомогательные функции для работы с БД (Django ORM синхронный) ----------
+
+@sync_to_async
+def get_or_create_user(tg_user) -> TelegramUser:
+    user, _ = TelegramUser.objects.get_or_create(
+        telegram_id=tg_user.id,
+        defaults={"username": tg_user.username, "full_name": tg_user.full_name},
+    )
+    # если писал нам — значит точно не заблокировал; снимаем отметку, если была
+    if user.is_blocked:
+        user.is_blocked = False
+        user.save(update_fields=["is_blocked"])
+    return user
+
+
+@sync_to_async
+def mark_user_blocked(telegram_id: int):
+    TelegramUser.objects.filter(telegram_id=telegram_id).update(is_blocked=True)
+
+
+@sync_to_async
+def set_active_category(user: TelegramUser, category: str):
+    user.active_category = category
+    user.save(update_fields=["active_category"])
+
+
+@sync_to_async
+def save_entry(user: TelegramUser, text: str, source: str, category: str,
+                value=None, value_secondary=None, calories: int = None) -> Entry:
+    return Entry.objects.create(
+        user=user, text=text, source=source, category=category,
+        value=value, value_secondary=value_secondary, calories=calories,
+    )
+
+
+@sync_to_async
+def get_today_calories(user: TelegramUser) -> int:
+    today = date.today()
+    total = Entry.objects.filter(
+        user=user, source="photo", created_at__date=today, calories__isnull=False
+    ).aggregate(total=models.Sum("calories"))["total"]
+    return total or 0
+
+
+@sync_to_async
+def get_category_entries(user: TelegramUser, category: str, days: int = 30):
+    since = timezone.now() - timedelta(days=days)
+    qs = Entry.objects.filter(user=user, created_at__gte=since)
+    if category != "all":
+        qs = qs.filter(category=category)
+    return list(qs.order_by("created_at"))
+
+
+@sync_to_async
+def get_days_with_entries(user: TelegramUser, year: int, month: int) -> set:
+    days = Entry.objects.filter(
+        user=user, created_at__year=year, created_at__month=month
+    ).values_list("created_at__day", flat=True).distinct()
+    return set(days)
+
+
+@sync_to_async
+def get_entries_for_day(user: TelegramUser, year: int, month: int, day: int):
+    qs = Entry.objects.filter(
+        user=user, created_at__year=year, created_at__month=month, created_at__day=day
+    ).order_by("created_at")
+    return list(qs)
+
+
+@sync_to_async
+def get_activity_for_day(user: TelegramUser, year: int, month: int, day: int):
+    from datetime import date as date_cls
+    return DailyActivity.objects.filter(user=user, date=date_cls(year, month, day)).first()
+
+
+@sync_to_async
+def get_weekly_plan(user: TelegramUser):
+    return list(WeeklyPlan.objects.filter(user=user).order_by("weekday"))
+
+
+@sync_to_async
+def get_plan_for_weekday(user: TelegramUser, weekday: int):
+    return WeeklyPlan.objects.filter(user=user, weekday=weekday).first()
+
+
+@sync_to_async
+def save_weekly_plan(user: TelegramUser, plan: dict):
+    """plan: {weekday_int: 'описание'}. Полностью заменяет старый план новым."""
+    WeeklyPlan.objects.filter(user=user).delete()
+    WeeklyPlan.objects.bulk_create([
+        WeeklyPlan(user=user, weekday=wd, description=desc) for wd, desc in plan.items()
+    ])
+
+
+@sync_to_async
+def save_target_weight(user: TelegramUser, weight: float):
+    user.target_weight = weight
+    user.save(update_fields=["target_weight"])
+
+
+@sync_to_async
+def get_latest_weight(user: TelegramUser):
+    entry = Entry.objects.filter(user=user, category="weight", value__isnull=False).order_by("-created_at").first()
+    return entry.value if entry else None
+
+
+@sync_to_async
+def save_profile(user: TelegramUser, sex: str, height: float, age: int, goal: str):
+    user.sex = sex
+    user.height_cm = height
+    user.age = age
+    user.goal = goal
+    user.save(update_fields=["sex", "height_cm", "age", "goal"])
+
+
+@sync_to_async
+def gather_consultant_data(user: TelegramUser) -> dict:
+    since = timezone.localtime(timezone.now()) - timedelta(days=14)
+    entries = Entry.objects.filter(user=user, created_at__gte=since)
+
+    weight_series = list(
+        entries.filter(category="weight", value__isnull=False).order_by("created_at").values_list("value", flat=True)
+    )
+    pressure_qs = entries.filter(category="pressure", value__isnull=False, value_secondary__isnull=False) \
+        .order_by("created_at").values_list("value", "value_secondary")
+    pressure_series = list(pressure_qs)
+    mood_values = list(entries.filter(category="mood", value__isnull=False).values_list("value", flat=True))
+    exercise_count = entries.filter(category="exercise").count()
+
+    calories_total = entries.filter(source="photo", calories__isnull=False).aggregate(
+        s=models.Sum("calories")
+    )["s"]
+
+    calories_target = None
+    profile_str = None
+    if user.profile_complete:
+        profile_str = (
+            f"{dict(TelegramUser.SEX_CHOICES).get(user.sex)}, {user.age} лет, "
+            f"рост {user.height_cm:.0f} см, цель — {GOAL_LABELS.get(user.goal)}"
+        )
+        latest_weight = weight_series[-1] if weight_series else None
+        if latest_weight:
+            targets = calculate_targets(user.sex, latest_weight, user.height_cm, user.age, user.goal)
+            calories_target = targets["target"]
+
+    meds_qs = ReminderLog.objects.filter(medication__user=user, date__gte=since.date())
+    meds_total = meds_qs.count()
+    meds_taken = meds_qs.filter(taken=True).count()
+
+    steps_values = list(
+        DailyActivity.objects.filter(user=user, date__gte=since.date(), steps__isnull=False)
+        .values_list("steps", flat=True)
+    )
+    avg_steps = round(sum(steps_values) / len(steps_values)) if steps_values else None
+
+    return {
+        "profile": profile_str,
+        "weight_series": weight_series,
+        "pressure_series": pressure_series,
+        "mood_values": mood_values,
+        "exercise_count": exercise_count,
+        "avg_steps": avg_steps,
+        "calories_total": calories_total,
+        "calories_target": calories_target,
+        "meds_total": meds_total,
+        "meds_taken": meds_taken,
+    }
+
+
+# ---------- команды ----------
+
+@sync_to_async
+def link_telegram_account(tg_user, token_str: str):
+    """Находит одноразовый токен, привязывает веб-аккаунт к этому Telegram-пользователю.
+    Возвращает email привязанного аккаунта или None, если токен неверный/уже использован."""
+    try:
+        token = TelegramLinkToken.objects.select_related("user").get(token=token_str, used=False)
+    except (TelegramLinkToken.DoesNotExist, ValueError, ValidationError):
+        return None
+
+    telegram_user, _ = TelegramUser.objects.get_or_create(
+        telegram_id=tg_user.id,
+        defaults={"username": tg_user.username, "full_name": tg_user.full_name},
+    )
+    telegram_user.web_user = token.user
+    telegram_user.username = tg_user.username
+    telegram_user.full_name = tg_user.full_name
+    telegram_user.save()
+
+    token.used = True
+    token.save(update_fields=["used"])
+    return token.user.email
+
+
+@router.message(Command("start"))
+async def cmd_start(message: Message, command: CommandObject):
+    payload = command.args
+
+    if payload:
+        linked_email = await link_telegram_account(message.from_user, payload.strip())
+        if linked_email:
+            await message.answer(
+                f"✅ Аккаунт {linked_email} подключён к этому чату!\n\n"
+                f"Дальше вся работа с дневником — прямо здесь, в Telegram.",
+            )
+        else:
+            await message.answer(
+                "⚠️ Не удалось подключить аккаунт — ссылка недействительна или уже использована. "
+                "Попробуй сгенерировать новую в личном кабинете на сайте."
+            )
+
+    await get_or_create_user(message.from_user)
+    await message.answer(
+        "Привет! Я твой секретарь по здоровью 🩺\n\n"
+        "Внизу — кнопки разделов. Нажми нужную (например «⚖️ Вес»), "
+        "а потом просто скажи или напиши показание — я запишу его именно туда.\n\n"
+        "«🏃 Занятия» — план тренировок по дням недели и быстрые отметки о выполнении.\n"
+        "«😊 Настроение» — оценка от 1 до 10 в один тап.\n"
+        "«⚙️ Настройки» — расписание лекарств, цель по весу и другое.\n"
+        "«📅 Календарь» покажет историю и прогресс по любому разделу.",
+        reply_markup=main_keyboard(),
+    )
+
+
+@router.message(Command("version"))
+async def cmd_version(message: Message):
+    await message.answer(f"🏷 Версия бота: {get_version()}")
+
+
+@router.message(Command("cancel"))
+async def cmd_cancel(message: Message, state: FSMContext):
+    current_state = await state.get_state()
+    if current_state is None:
+        await message.answer("Сейчас нет активного диалога — отменять нечего.", reply_markup=main_keyboard())
+        return
+    await state.clear()
+    await message.answer("Отменено. Можно продолжать как обычно.", reply_markup=main_keyboard())
+
+
+@router.message(Command("add_med"))
+async def cmd_add_med(message: Message):
+    """Формат: /add_med Витамин D 09:00 1 капсула"""
+    user = await get_or_create_user(message.from_user)
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2:
+        await message.answer(
+            "Формат команды:\n/add_med Название ЧЧ:ММ [дозировка]\n\n"
+            "Пример:\n/add_med Витамин D 09:00 1 капсула"
+        )
+        return
+
+    parts = args[1].split()
+    time_str = None
+    for p in parts:
+        if ":" in p and len(p) <= 5:
+            time_str = p
+            break
+
+    if not time_str:
+        await message.answer("Не нашёл время в формате ЧЧ:ММ. Пример: /add_med Витамин D 09:00")
+        return
+
+    name = args[1].split(time_str)[0].strip()
+    dosage = args[1].split(time_str)[1].strip() if len(args[1].split(time_str)) > 1 else ""
+
+    from diary.models import Medication
+
+    @sync_to_async
+    def _create():
+        hh, mm = map(int, time_str.split(":"))
+        return Medication.objects.create(user=user, name=name, dosage=dosage, time=f"{hh:02d}:{mm:02d}:00")
+
+    try:
+        await _create()
+        await message.answer(f"✅ Добавил плановое напоминание: {name} в {time_str}" + (f" ({dosage})" if dosage else ""))
+    except Exception as e:
+        await message.answer(f"Не получилось добавить: {e}")
+
+
+@router.message(Command("meds"))
+async def cmd_meds(message: Message):
+    user = await get_or_create_user(message.from_user)
+    from diary.models import Medication
+
+    @sync_to_async
+    def _get():
+        return list(Medication.objects.filter(user=user, active=True).order_by("time"))
+
+    meds = await _get()
+    if not meds:
+        await message.answer("Список плановых напоминаний пуст. Добавь через /add_med")
+        return
+    lines = ["💊 Плановые напоминания:\n"]
+    for m in meds:
+        lines.append(f"  {m.time.strftime('%H:%M')} — {m.name}" + (f" ({m.dosage})" if m.dosage else ""))
+    await message.answer("\n".join(lines))
+
+
+# ---------- нажатия на кнопки разделов ----------
+
+@router.message(F.text.in_(BUTTON_TO_CATEGORY.keys()))
+async def handle_category_button(message: Message):
+    user = await get_or_create_user(message.from_user)
+    category = BUTTON_TO_CATEGORY[message.text]
+    await set_active_category(user, category)
+    label = CATEGORY_LABELS.get(category, category)
+
+    if category == "medicine":
+        await message.answer(
+            f"Раздел выбран: {label}\n\n"
+            f"Просто скажи «принял витамин D» — запишу как разовую заметку.\n"
+            f"А если нужно, чтобы бот сам напоминал по расписанию — жми кнопку ниже.",
+            reply_markup=main_keyboard(),
+        )
+        await message.answer("⚙️ Настройка регулярных напоминаний:", reply_markup=medicine_extra_keyboard())
+        return
+
+    await message.answer(
+        f"Раздел выбран: {label}\n"
+        f"Теперь скажи голосом или напиши — запишу сюда.",
+        reply_markup=main_keyboard(),
+    )
+
+
+@router.message(F.text == EXERCISE_BUTTON)
+async def handle_exercise_button(message: Message):
+    user = await get_or_create_user(message.from_user)
+    await set_active_category(user, "exercise")
+    await message.answer(
+        "Раздел выбран: 🏃 Занятия\n\n"
+        "Можешь рассказать голосом, как прошла тренировка — запишу как обычную заметку.\n"
+        "А для быстрых действий — меню ниже:",
+        reply_markup=main_keyboard(),
+    )
+    await message.answer("Меню тренировок:", reply_markup=exercise_menu_keyboard())
+
+
+@router.callback_query(F.data == "ex:today")
+async def handle_exercise_today(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    weekday = timezone.localtime(timezone.now()).date().weekday()
+    plan = await get_plan_for_weekday(user, weekday)
+    await callback.answer()
+    if plan:
+        await callback.message.answer(f"📋 Сегодня ({WEEKDAYS_SHORT[weekday]}) по плану: {plan.description}")
+    else:
+        await callback.message.answer(
+            f"📋 На сегодня ({WEEKDAYS_SHORT[weekday]}) в плане ничего не задано.\n"
+            f"Настроить план можно через «✏️ Настроить план на неделю»."
+        )
+
+
+@router.callback_query(F.data == "ex:setplan")
+async def handle_exercise_setplan(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(ExercisePlanSetup.waiting_for_plan)
+    await callback.message.answer(
+        "Скажи или напиши план тренировок по дням недели. Можно голосом одним сообщением, "
+        "например: «понедельник грудь и трицепс, вторник ноги, среда отдых, четверг спина и бицепс».\n\n"
+        "Текстом можно и по строкам:\n"
+        "Пн: грудь, трицепс\nВт: ноги\nСр: отдых\n\n"
+        "Можно перечислить не все дни — остальные будут считаться свободными от тренировок.\n"
+        "Настройка полностью заменит предыдущий план. /cancel — выйти без сохранения."
+    )
+    await callback.answer()
+
+
+@router.message(ExercisePlanSetup.waiting_for_plan)
+async def handle_exercise_plan_text(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    if not text:
+        await message.answer("Не понял план. Скажи или напиши по дням, например: «понедельник ноги, вторник руки»")
+        return
+
+    plan = parse_weekly_plan(text)
+    if not plan:
+        await message.answer(
+            "Не смог распознать ни одного дня недели. Пример: «понедельник ноги, вторник отдых» — "
+            "голосом или текстом, дни можно просто перечислить подряд.\n"
+            "Попробуй ещё раз, либо набери /cancel, чтобы выйти из настройки."
+        )
+        return
+
+    user = await get_or_create_user(message.from_user)
+    await save_weekly_plan(user, plan)
+    await state.clear()
+
+    lines = ["✅ План сохранён:\n"]
+    for wd in sorted(plan.keys()):
+        lines.append(f"{WEEKDAYS_SHORT[wd]}: {plan[wd]}")
+    await message.answer("\n".join(lines), reply_markup=main_keyboard())
+
+
+@router.callback_query(F.data == "ex:done")
+async def handle_exercise_done(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    weekday = timezone.localtime(timezone.now()).date().weekday()
+    plan = await get_plan_for_weekday(user, weekday)
+    text = f"Тренировка выполнена ({plan.description})" if plan else "Тренировка выполнена"
+
+    await save_entry(user, text=text, source="text", category="exercise")
+    await callback.answer("Отмечено ✅")
+    await callback.message.answer("⭐ Как прошла тренировка? Оцени от 1 до 10:", reply_markup=scale_keyboard("exrate"))
+
+
+@router.callback_query(F.data.startswith("exrate:"))
+async def handle_exercise_rating(callback: CallbackQuery):
+    n = int(callback.data.split(":")[1])
+    user = await get_or_create_user(callback.from_user)
+    await save_entry(user, text=f"Оценка тренировки: {n}/10", source="text", category="exercise", value=float(n))
+    await callback.answer("Записал")
+    try:
+        await callback.message.edit_text(f"⭐ Оценка тренировки: {n}/10 — записано. Хорошая работа! 💪")
+    except Exception:
+        pass
+
+
+@router.message(F.text == MOOD_BUTTON)
+async def handle_mood_button(message: Message):
+    await message.answer("Как настроение сейчас? Отметь от 1 до 10:", reply_markup=scale_keyboard("mood"))
+
+
+@router.callback_query(F.data.startswith("mood:"))
+async def handle_mood_scale(callback: CallbackQuery):
+    n = int(callback.data.split(":")[1])
+    user = await get_or_create_user(callback.from_user)
+    await save_entry(user, text=f"Настроение: {n}/10", source="text", category="mood", value=float(n))
+    await callback.answer(f"Записал: {n}/10")
+    try:
+        await callback.message.edit_text(f"😊 Настроение: {n}/10 — записано.")
+    except Exception:
+        pass
+
+
+@router.message(F.text == SETTINGS_BUTTON)
+async def handle_settings_button(message: Message):
+    await message.answer("⚙️ Настройки:", reply_markup=settings_menu_keyboard())
+
+
+@router.callback_query(F.data == "settings:goal")
+async def handle_settings_goal(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(GoalSetup.waiting_for_weight)
+    await callback.message.answer("Какой у тебя целевой вес? Напиши число в кг, например 85")
+    await callback.answer()
+
+
+@router.message(GoalSetup.waiting_for_weight)
+async def handle_goal_weight(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    weight = extract_weight(text) if text else None
+    if weight is None:
+        await message.answer("Не понял число. Напиши, например: 85")
+        return
+
+    user = await get_or_create_user(message.from_user)
+    await save_target_weight(user, weight)
+    await state.clear()
+    await message.answer(
+        f"🎯 Цель сохранена: {weight} кг. Буду показывать прогресс в разделе «Вес» и в календаре.",
+        reply_markup=main_keyboard(),
+    )
+
+
+# ---------- профиль и расчёт нормы калорий ----------
+
+@router.callback_query(F.data == "settings:profile")
+async def handle_settings_profile(callback: CallbackQuery, state: FSMContext):
+    user = await get_or_create_user(callback.from_user)
+
+    if user.profile_complete:
+        weight = await get_latest_weight(user)
+        summary = (
+            f"👤 Пол: {dict(TelegramUser.SEX_CHOICES).get(user.sex)}\n"
+            f"📏 Рост: {user.height_cm:.0f} см\n"
+            f"🎂 Возраст: {user.age}\n"
+            f"🎯 Цель: {GOAL_LABELS.get(user.goal)}"
+        )
+        if weight:
+            targets = calculate_targets(user.sex, weight, user.height_cm, user.age, user.goal)
+            summary += (
+                f"\n\n📊 При текущем весе {weight} кг:\n"
+                f"Базовый обмен: ~{targets['bmr']} ккал\n"
+                f"Дневная норма под цель: ~{targets['target']} ккал\n\n"
+                f"⚠️ Оценка приблизительная (усреднённая активность), ориентир, не медицинское предписание."
+            )
+        else:
+            summary += "\n\nЗапиши вес в разделе «⚖️ Вес», чтобы увидеть дневную норму калорий."
+
+        await callback.message.answer(summary, reply_markup=profile_edit_keyboard())
+        await callback.answer()
+        return
+
+    await callback.answer()
+    await callback.message.answer("Заполним профиль — понадобится примерно 4 коротких ответа. Какой пол?", reply_markup=sex_keyboard())
+
+
+@router.callback_query(F.data == "profile:restart")
+async def handle_profile_restart(callback: CallbackQuery):
+    await callback.message.answer("Какой пол?", reply_markup=sex_keyboard())
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("profile:sex:"))
+async def handle_profile_sex(callback: CallbackQuery, state: FSMContext):
+    sex = callback.data.split(":")[2]
+    await state.update_data(sex=sex)
+    await state.set_state(ProfileSetup.waiting_for_weight)
+    await callback.message.answer("Сколько ты сейчас весишь (в кг)?")
+    await callback.answer()
+
+
+@router.message(ProfileSetup.waiting_for_weight)
+async def handle_profile_weight(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    weight = extract_weight(text) if text else None
+    if weight is None:
+        await message.answer("Не понял число. Напиши, например: 85")
+        return
+
+    # заодно логируем как обычную запись веса — не пропадает даром
+    user = await get_or_create_user(message.from_user)
+    await save_entry(user, text=f"вес {weight}", source="text", category="weight", value=weight)
+
+    await state.update_data(weight=weight)
+    await state.set_state(ProfileSetup.waiting_for_height)
+    await message.answer("Какой рост в см?")
+
+
+@router.message(ProfileSetup.waiting_for_height)
+async def handle_profile_height(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    height = extract_weight(text) if text else None
+    if height is None or not (100 <= height <= 250):
+        await message.answer("Не понял рост. Напиши число в см, например: 175")
+        return
+
+    await state.update_data(height=height)
+    await state.set_state(ProfileSetup.waiting_for_age)
+    await message.answer("Сколько лет?")
+
+
+@router.message(ProfileSetup.waiting_for_age)
+async def handle_profile_age(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    age = extract_weight(text) if text else None
+    if age is None or not (10 <= age <= 100):
+        await message.answer("Не понял возраст. Напиши число, например: 35")
+        return
+
+    await state.update_data(age=int(age))
+    await state.set_state(ProfileSetup.waiting_for_goal)
+    await message.answer("Какая цель?", reply_markup=goal_keyboard())
+
+
+@router.callback_query(F.data.startswith("profile:goal:"))
+async def handle_profile_goal(callback: CallbackQuery, state: FSMContext):
+    goal = callback.data.split(":")[2]
+    data = await state.get_data()
+    sex = data.get("sex")
+    weight = data.get("weight")
+    height = data.get("height")
+    age = data.get("age")
+
+    if not all([sex, weight, height, age]):
+        await callback.answer("Что-то пошло не так, начнём заново", show_alert=True)
+        await state.clear()
+        await callback.message.answer("Какой пол?", reply_markup=sex_keyboard())
+        return
+
+    user = await get_or_create_user(callback.from_user)
+    await save_profile(user, sex, height, age, goal)
+    await state.clear()
+
+    targets = calculate_targets(sex, weight, height, age, goal)
+    await callback.answer()
+    await callback.message.answer(
+        f"✅ Профиль сохранён!\n\n"
+        f"Базовый обмен: ~{targets['bmr']} ккал\n"
+        f"Дневная норма под цель «{GOAL_LABELS.get(goal)}»: ~{targets['target']} ккал\n\n"
+        f"⚠️ Это ориентировочная оценка (усреднённая активность), не медицинское предписание. "
+        f"При серьёзных ограничениях по здоровью лучше свериться с врачом или диетологом.\n\n"
+        f"Дальше это будет сравниваться с калориями по фото еды в разделе «Питание».",
+        reply_markup=main_keyboard(),
+    )
+
+
+@router.callback_query(F.data.in_({"settings:anchor", "settings:tz"}))
+async def handle_settings_stub(callback: CallbackQuery):
+    await callback.answer("Эта настройка появится в одном из следующих обновлений 🙂", show_alert=True)
+
+
+# ---------- синхронизация активности с часов (Health Connect через Tasker/MacroDroid) ----------
+
+def _sync_instructions(api_key: str) -> str:
+    endpoint = f"{django_settings.SITE_BASE_URL}/api/activity/sync/"
+    return (
+        f"⌚ Синхронизация с часами (шаги, калории, дистанция)\n\n"
+        f"Работает через Tasker или MacroDroid на телефоне — они читают данные из "
+        f"Health Connect (куда синхронизируется Samsung Health/Galaxy Watch и большинство "
+        f"других часов) и раз в час отправляют их сюда.\n\n"
+        f"🔑 Твой личный ключ:\n<code>{api_key}</code>\n\n"
+        f"📡 Адрес для запроса:\n<code>{endpoint}</code>\n\n"
+        f"Настройка в Tasker (кратко):\n"
+        f"1. Установи плагин для Health Connect (например AutoHealth)\n"
+        f"2. Создай задачу: получить шаги/калории за сегодня из Health Connect\n"
+        f"3. Добавь действие HTTP Request:\n"
+        f"   — Method: POST\n"
+        f"   — URL: адрес выше\n"
+        f"   — Headers: <code>Authorization: Bearer {api_key}</code>\n"
+        f"   — Body (JSON): <code>{{\"steps\": %steps, \"calories_burned\": %calories}}</code>\n"
+        f"4. Поставь профиль на повтор раз в час\n\n"
+        f"⚠️ Никому не показывай этот ключ — с ним можно писать данные в твой дневник."
+    )
+
+
+@router.callback_query(F.data == "settings:sync")
+async def handle_settings_sync(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    await callback.message.answer(
+        _sync_instructions(str(user.api_key)),
+        reply_markup=sync_settings_keyboard(),
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@sync_to_async
+def regenerate_api_key(user: TelegramUser) -> str:
+    import uuid
+    user.api_key = uuid.uuid4()
+    user.save(update_fields=["api_key"])
+    return str(user.api_key)
+
+
+@router.callback_query(F.data == "sync:regenerate")
+async def handle_sync_regenerate(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    new_key = await regenerate_api_key(user)
+    await callback.answer("Ключ обновлён, старый больше не работает")
+    await callback.message.answer(_sync_instructions(new_key), reply_markup=sync_settings_keyboard(), parse_mode="HTML")
+
+
+def _split_text(text: str, limit: int = 3800) -> list:
+    """Режет длинный текст на части под лимит сообщений Telegram (~4096 символов)."""
+    if len(text) <= limit:
+        return [text]
+    parts = []
+    while text:
+        parts.append(text[:limit])
+        text = text[limit:]
+    return parts
+
+
+@router.message(F.text == AI_BUTTON)
+async def handle_ai_consultant(message: Message):
+    user = await get_or_create_user(message.from_user)
+    await message.answer("🤖 Смотрю на твои данные за последние 2 недели, секунду...")
+
+    data = await gather_consultant_data(user)
+    summary = build_user_summary(data)
+
+    try:
+        response_text = await sync_to_async(get_consultant_response)(summary)
+    except Exception as e:
+        await message.answer(
+            f"⚠️ Не удалось получить консультацию: {e}\n\n"
+            f"Возможно, не задан GROQ_API_KEY в .env, или превышен бесплатный лимит запросов."
+        )
+        return
+
+    for chunk in _split_text(response_text):
+        await message.answer(chunk)
+
+
+@router.callback_query(F.data == "settings:checkin")
+async def handle_settings_checkin(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    status = "включён ✅" if user.checkin_enabled else "выключен ⛔"
+    time_str = user.checkin_time.strftime("%H:%M")
+    await callback.message.answer(
+        f"🌙 Вечерний чек-ин сейчас {status}, время: {time_str}\n\n"
+        f"Раз в день бот проверит, что из разделов сегодня не заполнено, и напомнит.",
+        reply_markup=checkin_settings_keyboard(user.checkin_enabled),
+    )
+    await callback.answer()
+
+
+@sync_to_async
+def toggle_checkin(user: TelegramUser) -> bool:
+    user.checkin_enabled = not user.checkin_enabled
+    user.save(update_fields=["checkin_enabled"])
+    return user.checkin_enabled
+
+
+@router.callback_query(F.data == "checkin:toggle")
+async def handle_checkin_toggle(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    enabled = await toggle_checkin(user)
+    status = "включён ✅" if enabled else "выключен ⛔"
+    try:
+        await callback.message.edit_text(
+            f"🌙 Вечерний чек-ин теперь {status}.",
+            reply_markup=checkin_settings_keyboard(enabled),
+        )
+    except Exception:
+        pass
+    await callback.answer()
+
+
+@router.callback_query(F.data == "checkin:settime")
+async def handle_checkin_settime(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(CheckinSetup.waiting_for_time)
+    await callback.message.answer("Во сколько присылать вечерний чек-ин? Формат ЧЧ:ММ, например 21:00")
+    await callback.answer()
+
+
+@sync_to_async
+def save_checkin_time(user: TelegramUser, time_str: str):
+    hh, mm = map(int, time_str.split(":"))
+    user.checkin_time = f"{hh:02d}:{mm:02d}:00"
+    user.save(update_fields=["checkin_time"])
+
+
+@router.message(CheckinSetup.waiting_for_time)
+async def handle_checkin_time_input(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    time_str = parse_single_time(text) if text else None
+    if not time_str:
+        await message.answer("Не понял время. Напиши, например: 21:00")
+        return
+
+    user = await get_or_create_user(message.from_user)
+    await save_checkin_time(user, time_str)
+    await state.clear()
+    await message.answer(f"🌙 Готово! Вечерний чек-ин теперь в {time_str}.", reply_markup=main_keyboard())
+
+
+@router.message(F.text == CALENDAR_BUTTON)
+async def handle_calendar_button(message: Message):
+    user = await get_or_create_user(message.from_user)
+    today = date.today()
+    days_with_data = await get_days_with_entries(user, today.year, today.month)
+    await message.answer(
+        "📅 Выбери день, чтобы посмотреть, что записано:",
+        reply_markup=build_month_keyboard(today.year, today.month, days_with_data),
+    )
+
+
+@router.callback_query(F.data == "noop")
+async def handle_noop(callback: CallbackQuery):
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("calnav:"))
+async def handle_calendar_nav(callback: CallbackQuery):
+    _, ym, direction = callback.data.split(":")
+    year, month = map(int, ym.split("-"))
+    year, month = shift_month(year, month, direction)
+
+    user = await get_or_create_user(callback.from_user)
+    days_with_data = await get_days_with_entries(user, year, month)
+    await callback.message.edit_reply_markup(reply_markup=build_month_keyboard(year, month, days_with_data))
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("calday:"))
+async def handle_calendar_day(callback: CallbackQuery):
+    _, date_str = callback.data.split(":", 1)
+    y, m, d = map(int, date_str.split("-"))
+
+    user = await get_or_create_user(callback.from_user)
+    entries = await get_entries_for_day(user, y, m, d)
+    activity = await get_activity_for_day(user, y, m, d)
+    await callback.answer()
+
+    day_label = f"{d:02d}.{m:02d}.{y}"
+    if not entries and not activity:
+        await callback.message.answer(f"📅 {day_label} — записей нет.")
+        return
+
+    lines = [f"📅 {day_label}\n"]
+
+    if activity:
+        parts = []
+        if activity.steps is not None:
+            parts.append(f"{activity.steps} шагов")
+        if activity.distance_km is not None:
+            parts.append(f"{activity.distance_km:.1f} км")
+        if activity.calories_burned is not None:
+            parts.append(f"{activity.calories_burned} ккал сожжено")
+        if parts:
+            lines.append(f"⌚ {', '.join(parts)}")
+
+    for e in entries:
+        icon = CATEGORY_ICONS.get(e.category, "📝")
+        time_str = timezone.localtime(e.created_at).strftime("%H:%M")
+        lines.append(f"{icon} {time_str} — {e.text}")
+
+    text = "\n".join(lines)
+    if len(text) > 4000:
+        text = text[-4000:]
+    await callback.message.answer(text)
+
+
+@router.callback_query(F.data == "catmenu")
+async def handle_category_menu(callback: CallbackQuery):
+    await callback.message.answer("Какой раздел показать за 30 дней?", reply_markup=calendar_categories_keyboard())
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("catview:"))
+async def handle_calendar_choice(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+    category = callback.data.split(":", 1)[1]
+    entries = await get_category_entries(user, category, days=30)
+
+    if not entries:
+        await callback.message.edit_text("Пока нет записей за последние 30 дней в этом разделе.")
+        await callback.answer()
+        return
+
+    label = "📋 Всё вместе" if category == "all" else CATEGORY_LABELS.get(category, category)
+    lines = [f"{label} — последние 30 дней:\n"]
+
+    # для веса и давления — отдельный вид с трендом
+    if category == "weight":
+        values = [(timezone.localtime(e.created_at), e.value) for e in entries if e.value is not None]
+        for dt, v in values:
+            lines.append(f"  {dt.strftime('%d.%m %H:%M')} — {v} кг")
+        if len(values) >= 2:
+            delta = values[-1][1] - values[0][1]
+            sign = "+" if delta > 0 else ""
+            lines.append(f"\n📈 Изменение за период: {sign}{delta:.1f} кг")
+        if user.target_weight and values:
+            last_weight = values[-1][1]
+            remaining = last_weight - user.target_weight
+            if abs(remaining) < 0.1:
+                lines.append(f"🎯 Цель достигнута! ({user.target_weight} кг)")
+            else:
+                verb = "сбросить" if remaining > 0 else "набрать"
+                lines.append(f"🎯 Цель: {user.target_weight} кг — осталось {verb} {abs(remaining):.1f} кг")
+    elif category == "pressure":
+        values = [(timezone.localtime(e.created_at), e.value, e.value_secondary) for e in entries if e.value is not None]
+        for dt, top, bottom in values:
+            lines.append(f"  {dt.strftime('%d.%m %H:%M')} — {int(top)}/{int(bottom)}")
+    else:
+        by_date = {}
+        for e in entries:
+            d = timezone.localtime(e.created_at).strftime("%d.%m.%Y")
+            by_date.setdefault(d, []).append(e)
+        for d, items in by_date.items():
+            lines.append(f"\n📅 {d}")
+            for e in items:
+                icon = CATEGORY_ICONS.get(e.category, "📝") if category == "all" else ""
+                time_str = timezone.localtime(e.created_at).strftime("%H:%M")
+                prefix = f"{icon} " if icon else ""
+                lines.append(f"  {time_str} — {prefix}{e.text}")
+
+    text = "\n".join(lines)
+    if len(text) > 4000:
+        text = text[-4000:]
+
+    await callback.message.edit_text(text, reply_markup=calendar_categories_keyboard())
+    await callback.answer()
+
+    if category != "all":
+        await callback.message.answer("📈 Показать график изменений?", reply_markup=chart_period_keyboard(category))
+
+
+PERIOD_LABELS = {7: "неделю", 30: "месяц", 365: "год"}
+
+
+@router.callback_query(F.data.startswith("chart:"))
+async def handle_chart(callback: CallbackQuery):
+    _, category, days_str = callback.data.split(":")
+    days = int(days_str)
+
+    user = await get_or_create_user(callback.from_user)
+    await callback.answer("Строю график...")
+
+    entries = await get_category_entries(user, category, days=days)
+    if not entries:
+        await callback.message.answer("Нет данных за этот период для графика.")
+        return
+
+    label = CATEGORY_LABELS.get(category, category)
+    period_label = PERIOD_LABELS.get(days, f"{days} дн.")
+
+    path = None
+    if category in ("weight", "mood"):
+        series = [(timezone.localtime(e.created_at).date(), e.value) for e in entries if e.value is not None]
+        if len(series) < 2:
+            await callback.message.answer("Недостаточно данных для графика — нужно хотя бы 2 записи с числом.")
+            return
+        ylabel = "кг" if category == "weight" else "баллы"
+        path = await sync_to_async(build_line_chart)(series, f"{label} — {period_label}", ylabel)
+    elif category == "pressure":
+        series = [
+            (timezone.localtime(e.created_at).date(), e.value, e.value_secondary)
+            for e in entries if e.value is not None and e.value_secondary is not None
+        ]
+        if len(series) < 2:
+            await callback.message.answer("Недостаточно данных для графика — нужно хотя бы 2 записи с давлением.")
+            return
+        path = await sync_to_async(build_pressure_chart)(series, f"{label} — {period_label}")
+    else:
+        counts = {}
+        for e in entries:
+            d = timezone.localtime(e.created_at).date()
+            counts[d] = counts.get(d, 0) + 1
+        if len(counts) < 2:
+            await callback.message.answer("Недостаточно данных для графика — нужно хотя бы 2 разных дня с записями.")
+            return
+        path = await sync_to_async(build_frequency_chart)(counts, f"{label} — регулярность за {period_label}")
+
+    await callback.message.answer_photo(FSInputFile(path))
+    os.remove(path)
+
+
+# ---------- настройка регулярного приёма лекарств (диалог) ----------
+
+@router.callback_query(F.data == "medsetup:start")
+async def medsetup_start(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(MedSetup.waiting_for_name)
+    await callback.message.answer(
+        "Какое лекарство/витамин и дозировка?\nНапример: «Витамин D3, 2000 МЕ»"
+    )
+    await callback.answer()
+
+
+async def _get_text_from_message(message: Message, bot) -> str | None:
+    """Достаёт текст из сообщения: либо готовый текст, либо расшифровывает голос.
+    Возвращает None, если сообщение не текстовое и не голосовое (стикер, фото и т.д.)."""
+    if message.text:
+        return message.text.strip()
+
+    if message.voice:
+        file = await bot.get_file(message.voice.file_id)
+        with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tmp:
+            await bot.download_file(file.file_path, destination=tmp.name)
+            tmp_path = tmp.name
+        try:
+            text = transcribe_audio(tmp_path)
+        finally:
+            os.remove(tmp_path)
+        return text.strip()
+
+    return None
+
+
+@router.message(MedSetup.waiting_for_name)
+async def medsetup_got_name(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    if not text:
+        await message.answer("Не понял. Напиши или надиктуй название лекарства и дозировку.")
+        return
+
+    await state.update_data(name=text)
+    await state.set_state(MedSetup.waiting_for_time)
+    await message.answer(
+        "Во сколько принимать? Можно голосом или текстом.\n"
+        "Если приёмов несколько в день — просто перечисли: «в 9 и в 21» или «09:00, 21:00».\n"
+        "/cancel — выйти без сохранения."
+    )
+
+
+@router.message(MedSetup.waiting_for_time)
+async def medsetup_got_time(message: Message, state: FSMContext, bot):
+    text = await _get_text_from_message(message, bot)
+    if not text:
+        await message.answer("Не понял время. Напиши или надиктуй, например: 09:00, 21:00")
+        return
+
+    data = await state.get_data()
+    name = data.get("name", "Лекарство")
+
+    valid_times = parse_multiple_times(text)
+
+    if not valid_times:
+        await message.answer(
+            "Не распознал время. Пример: «09:00, 21:00» или просто «в 9 и в 21».\n"
+            "Попробуй ещё раз, либо набери /cancel, чтобы выйти из настройки."
+        )
+        return
+
+    user = await get_or_create_user(message.from_user)
+
+    @sync_to_async
+    def _create_all():
+        created = []
+        for t in valid_times:
+            created.append(Medication.objects.create(user=user, name=name, time=f"{t}:00"))
+        return created
+
+    await _create_all()
+    await state.clear()
+
+    times_str = ", ".join(valid_times)
+    await message.answer(
+        f"✅ Готово! «{name}» — напоминание в {times_str} каждый день.\n"
+        f"В момент приёма пришлю сообщение со звуковым сигналом и кнопкой «Принял».\n\n"
+        f"Посмотреть все расписания — /meds",
+        reply_markup=main_keyboard(),
+    )
+
+
+@router.callback_query(F.data.startswith("medtaken:"))
+async def handle_med_taken(callback: CallbackQuery):
+    _, med_id, date_str = callback.data.split(":")
+
+    @sync_to_async
+    def _mark():
+        log, _ = ReminderLog.objects.get_or_create(medication_id=int(med_id), date=date_str)
+        log.taken = True
+        log.taken_at = timezone.now()
+        log.save(update_fields=["taken", "taken_at"])
+
+    await _mark()
+    await callback.answer("Отмечено ✅")
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await callback.message.answer("✅ Приём отмечен, зачтено в недельную сводку.")
+    except Exception:
+        pass
+
+
+# ---------- голос, текст, фото — обычные записи ----------
+
+@router.message(F.voice)
+async def handle_voice(message: Message, bot):
+    user = await get_or_create_user(message.from_user)
+    await message.answer("🎙 Записываю...")
+
+    file = await bot.get_file(message.voice.file_id)
+    with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tmp:
+        await bot.download_file(file.file_path, destination=tmp.name)
+        tmp_path = tmp.name
+
+    try:
+        text = transcribe_audio(tmp_path)
+    except Exception as e:
+        await message.answer(f"⚠️ Не удалось расшифровать голос: {e}")
+        os.remove(tmp_path)
+        return
+    os.remove(tmp_path)
+
+    await _save_and_reply(message, user, text, source="voice")
+
+
+@router.message(F.text)
+async def handle_text(message: Message):
+    user = await get_or_create_user(message.from_user)
+    await _save_and_reply(message, user, message.text, source="text")
+
+
+async def _save_and_reply(message: Message, user: TelegramUser, text: str, source: str):
+    category = user.active_category or "other"
+    value, value_secondary = None, None
+
+    if category == "weight":
+        value = extract_weight(text)
+    elif category == "pressure":
+        value, value_secondary = extract_pressure(text)
+
+    await save_entry(user, text, source=source, category=category, value=value, value_secondary=value_secondary)
+
+    label = CATEGORY_LABELS.get(category, "Другое")
+    reply = f"✅ Записал в «{label}»: {text}"
+    if category == "weight" and value is None:
+        reply += "\n⚠️ Не смог распознать число веса — на календаре записи без графика."
+    elif category == "pressure" and value is None:
+        reply += "\n⚠️ Не смог распознать давление (жду формат вроде «120 на 80»)."
+
+    await message.answer(reply)
+
+
+@router.message(F.photo)
+async def handle_photo(message: Message, bot):
+    """Фото блюда → сохраняется в раздел «Питание», опционально с оценкой калорий."""
+    user = await get_or_create_user(message.from_user)
+    await message.answer("📸 Смотрю на фото...")
+
+    photo = message.photo[-1]
+    file = await bot.get_file(photo.file_id)
+    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
+        await bot.download_file(file.file_path, destination=tmp.name)
+        tmp_path = tmp.name
+
+    try:
+        result = estimate_calories(tmp_path)
+    except Exception as e:
+        # оценка калорий — необязательная функция, просто сохраняем фото-заметку
+        os.remove(tmp_path)
+        await save_entry(user, "Фото блюда (без оценки калорий)", source="photo", category="nutrition")
+        await message.answer("✅ Записал фото в «Питание» (оценка калорий недоступна).")
+        return
+    os.remove(tmp_path)
+
+    dish = result.get("dish", "блюдо")
+    calories = result.get("calories")
+    weight = result.get("weight_g")
+    protein = result.get("protein_g")
+    fat = result.get("fat_g")
+    carbs = result.get("carbs_g")
+    comment = result.get("comment", "")
+
+    summary_text = f"{dish} (~{weight} г) — примерно {calories} ккал, Б/Ж/У: {protein}/{fat}/{carbs} г"
+
+    await save_entry(
+        user, text=f"Фото еды: {summary_text}. {comment}", source="photo", category="nutrition",
+        calories=calories if isinstance(calories, (int, float)) else None,
+    )
+
+    today_total = await get_today_calories(user)
+    reply = f"🍽 {summary_text}\n💬 {comment}\n\n📊 Итого за сегодня по фото: ~{today_total} ккал"
+
+    if user.profile_complete:
+        weight_now = await get_latest_weight(user)
+        if weight_now:
+            targets = calculate_targets(user.sex, weight_now, user.height_cm, user.age, user.goal)
+            remaining = targets["target"] - today_total
+            if remaining >= 0:
+                reply += f"\nИз нормы {targets['target']} ккал — осталось ~{remaining} ккал"
+            else:
+                reply += f"\nНорма {targets['target']} ккал превышена на ~{abs(remaining)} ккал"
+
+    await message.answer(reply)
+
+
+# ---------- глобальная обработка ошибок ----------
+
+@router.error(ExceptionTypeFilter(TelegramForbiddenError))
+async def handle_forbidden_error(event: ErrorEvent):
+    """Пользователь заблокировал бота (или удалил чат) — это нормальная штатная
+    ситуация, а не баг. Помечаем в базе, чтобы планировщик больше не пытался
+    слать ему напоминания, и не шумим полным traceback'ом в логах."""
+    update = event.update
+    tg_id = None
+    if update.message:
+        tg_id = update.message.from_user.id
+    elif update.callback_query:
+        tg_id = update.callback_query.from_user.id
+
+    if tg_id:
+        await mark_user_blocked(tg_id)
+        print(f"Пользователь {tg_id} заблокировал бота — отмечено в базе, пропускаю.")
+    else:
+        print("Получен TelegramForbiddenError без определённого пользователя — пропускаю.")
+
+    return True

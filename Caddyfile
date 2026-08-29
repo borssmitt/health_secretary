@@ -1,0 +1,8 @@
+healthsecretary.app {
+    encode zstd gzip
+    reverse_proxy web:8000
+}
+
+www.healthsecretary.app {
+    redir https://healthsecretary.app{uri} permanent
+}
