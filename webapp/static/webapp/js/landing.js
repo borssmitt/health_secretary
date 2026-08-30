@@ -35,3 +35,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.querySelectorAll(".reveal").forEach(item => observer.observe(item));
 });
+
+document.addEventListener("click", (event) => {
+    const accountMenu = document.querySelector(".account-menu");
+    const accountTrigger = document.querySelector(".account-trigger");
+
+    if (!accountMenu || !accountTrigger) return;
+
+    if (accountTrigger.contains(event.target)) {
+        const isOpen = accountMenu.classList.toggle("is-open");
+        accountTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        return;
+    }
+
+    if (!accountMenu.contains(event.target)) {
+        accountMenu.classList.remove("is-open");
+        accountTrigger.setAttribute("aria-expanded", "false");
+    }
+});

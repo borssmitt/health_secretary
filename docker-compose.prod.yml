@@ -15,7 +15,7 @@ services:
       retries: 10
 
   web:
-    image: borssmitt/health-secretary:0.1.2
+    image: ${APP_IMAGE}
     restart: unless-stopped
     env_file:
       - .env
@@ -43,7 +43,7 @@ services:
       start_period: 10s
 
   bot:
-    image: borssmitt/health-secretary:0.1.2
+    image: ${APP_IMAGE}
     restart: unless-stopped
     env_file:
       - .env

@@ -35,16 +35,27 @@
                 <a href="{% url 'feedback' %}">Обратная связь</a>
             {% else %}
                 <a href="{% url 'feedback' %}">О проекте</a>
+		<a href="{% url 'login' %}" class="mobile-login-link">Войти</a>
             {% endif %}
         </nav>
 
         <div class="header-actions">
             {% if user.is_authenticated %}
-                <a href="{% url 'dashboard' %}" class="btn btn-outline">Кабинет</a>
-                <a href="{% url 'logout' %}" class="btn btn-primary">Выйти</a>
+                <div class="account-menu">
+                    <button class="account-trigger" type="button" aria-expanded="false">
+                        <span class="account-avatar">{{ user.email|first|upper }}</span>
+                        <span class="account-email">{{ user.email }}</span>
+                        <span class="account-arrow">⌄</span>
+                    </button>
+
+                    <div class="account-dropdown">
+                        <a href="{% url 'dashboard' %}">Личный кабинет</a>
+                        <a href="{% url 'logout' %}" class="account-logout">Выйти</a>
+                    </div>
+                </div>
             {% else %}
                 <a href="{% url 'login' %}" class="btn btn-outline">Войти</a>
-                <a href="{% url 'register' %}" class="btn btn-primary">Начать</a>
+                <a href="{% url 'register' %}" class="btn btn-primary header-register">Создать аккаунт</a>
             {% endif %}
         </div>
     </header>
