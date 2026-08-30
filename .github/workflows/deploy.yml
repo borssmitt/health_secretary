@@ -55,7 +55,7 @@ jobs:
 
             cd /home/bors/health_secretary
 
-            NEW_IMAGE="borssmitt/health-secretary:${{ github.sha }}"
+            NEW_IMAGE="borssmitt/health-secretary:${{ github.sha }}-rollback-test"
             PREVIOUS_IMAGE=\$(grep '^APP_IMAGE=' .env | cut -d= -f2-)
 
             if [ -z "\$PREVIOUS_IMAGE" ]; then
