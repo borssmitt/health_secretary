@@ -1,4 +1,4 @@
-name: Build and Push Docker Image
+name: Build and Deploy
 
 on:
   push:
@@ -35,3 +35,78 @@ jobs:
             borssmitt/health-secretary:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy to DigitalOcean
+        run: |
+          ssh "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" << EOF
+            set -e
+
+            cd /home/bors/health_secretary
+
+            NEW_IMAGE="borssmitt/health-secretary:${{ github.sha }}"
+
+            echo "Deploying \$NEW_IMAGE"
+
+            if grep -q '^APP_IMAGE=' .env; then
+              sed -i "s|^APP_IMAGE=.*|APP_IMAGE=\$NEW_IMAGE|" .env
+            else
+              echo "APP_IMAGE=\$NEW_IMAGE" >> .env
+            fi
+
+            docker compose -f docker-compose.prod.yml pull web bot
+            docker compose -f docker-compose.prod.yml up -d web bot
+
+            echo "Waiting for web healthcheck..."
+
+            for i in {1..12}; do
+              STATUS=\$(docker inspect \
+                --format='{{.State.Health.Status}}' \
+                health_secretary-web-1 2>/dev/null || true)
+
+              echo "Web health: \$STATUS"
+
+              if [ "\$STATUS" = "healthy" ]; then
+                break
+              fi
+
+              if [ "\$STATUS" = "unhealthy" ]; then
+                echo "Web container became unhealthy"
+                docker compose -f docker-compose.prod.yml logs --tail=100 web
+                exit 1
+              fi
+
+              sleep 5
+            done
+
+            STATUS=\$(docker inspect \
+              --format='{{.State.Health.Status}}' \
+              health_secretary-web-1)
+
+            if [ "\$STATUS" != "healthy" ]; then
+              echo "Web container did not become healthy in time"
+              docker compose -f docker-compose.prod.yml logs --tail=100 web
+              exit 1
+            fi
+
+            docker compose -f docker-compose.prod.yml ps
+
+            echo "Checking public health endpoint..."
+
+            curl --fail --silent --show-error \
+              https://healthsecretary.app/health/
+
+            echo
+            echo "Deploy successful: \$NEW_IMAGE"
+          EOF
