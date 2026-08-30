@@ -1,53 +1,253 @@
 {% extends "webapp/base.html" %}
+{% block title %}Личный кабинет — Health Secretary{% endblock %}
+
 {% block content %}
-<section class="form-page">
-  <div class="container">
-    <div class="dashboard-card">
-      {% if telegram_profile %}
-        <div class="status-badge">✅ Telegram подключён</div>
-        <h2>Готово, {{ user.email }}</h2>
-        <p>Бот привязан к этому аккаунту{% if telegram_profile.username %} (@{{ telegram_profile.username }}){% endif %}.
-           Дальше всё происходит прямо в Telegram — просто открой чат с ботом.</p>
+<section class="dashboard-layout">
+
+  <div class="dashboard-head">
+    <div>
+      <p class="eyebrow">PERSONAL HEALTH OS</p>
+      <h1>Ваш <span style="color:var(--green)">кабинет.</span></h1>
+      <p>{{ user.email }}</p>
+    </div>
+
+    {% if telegram_profile %}
+      <span class="status-badge">● Telegram подключён</span>
+    {% else %}
+      <span class="status-badge">○ Ожидается подключение Telegram</span>
+    {% endif %}
+  </div>
+
+  {% if telegram_profile %}
+
+    <div class="dashboard-stats">
+      <article class="stat-card">
+        <span>Активные лекарства</span>
+        <strong>{{ medications_count }}</strong>
+        <small>в расписании</small>
+      </article>
+
+      <article class="stat-card">
+        <span>Записей в истории</span>
+        <strong>{{ telegram_profile.entries.count }}</strong>
+        <small>синхронизировано</small>
+      </article>
+
+      <article class="stat-card">
+        <span>Шаги сегодня</span>
+        <strong>
+          {% if activity and activity.steps %}
+            {{ activity.steps }}
+          {% else %}
+            —
+          {% endif %}
+        </strong>
+        <small>Health Connect</small>
+      </article>
+
+      <article class="stat-card">
+        <span>Дистанция</span>
+        <strong>
+          {% if activity and activity.distance_km %}
+            {{ activity.distance_km }} км
+          {% else %}
+            —
+          {% endif %}
+        </strong>
+        <small>за последний день</small>
+      </article>
+    </div>
+
+    <div class="dashboard-columns">
+
+      <div class="dashboard-panel">
+        <h2>Последние записи</h2>
+
+        {% if recent_entries %}
+          <div class="entry-list">
+
+            {% for entry in recent_entries %}
+              <article class="entry-item">
+
+                <span class="entry-icon">
+                  {% if entry.category == "medicine" %}
+                    💊
+                  {% elif entry.category == "nutrition" %}
+                    🍽
+                  {% elif entry.category == "exercise" %}
+                    🏃
+                  {% elif entry.category == "pressure" %}
+                    ❤️
+                  {% elif entry.category == "weight" %}
+                    ⚖️
+                  {% elif entry.category == "mood" %}
+                    😊
+                  {% else %}
+                    ◌
+                  {% endif %}
+                </span>
+
+                <p>{{ entry.text|truncatechars:120 }}</p>
+
+                <time>
+                  {{ entry.created_at|date:"d.m H:i" }}
+                </time>
+
+              </article>
+            {% endfor %}
+
+          </div>
+
+        {% else %}
+
+          <p class="entry-empty">
+            Пока нет записей. Откройте Telegram-бота и отправьте первое
+            текстовое или голосовое сообщение.
+          </p>
+
+        {% endif %}
+      </div>
+
+
+      <div class="dashboard-panel">
+
+        <p class="eyebrow">СИНХРОНИЗАЦИЯ</p>
+        <h2>Health Connect</h2>
+
+        <p class="entry-empty">
+          Подключите Android-приложение Health Secretary Sync,
+          чтобы передавать шаги и показатели активности.
+        </p>
 
         {% if android_link %}
+
           <div class="android-connect-block">
-            <span class="eyebrow">ANDROID</span>
-            <h3>Подключить шаги с телефона</h3>
-            <p>Установите приложение Health Secretary Sync. Затем нажмите кнопку ниже на Android — приложение получит безопасную ссылку на ваш аккаунт. После этого нужно разрешить только доступ к шагам в Health Connect.</p>
-            <a href="{{ android_link }}" class="btn btn-primary">📱 Подключить Android</a>
+
+            <a href="{{ android_link }}"
+               class="btn btn-primary btn-large">
+              📱 Подключить Android
+            </a>
+
             {% if android_qr_data_uri %}
               <div class="qr-block">
-                <p class="qr-caption">Если кабинет открыт на компьютере — отсканируйте QR-код камерой телефона</p>
-                <img src="{{ android_qr_data_uri }}" alt="QR-код подключения Android" class="qr-image">
+
+                <p class="qr-caption">
+                  Откройте камеру телефона и отсканируйте QR-код
+                </p>
+
+                <img
+                  src="{{ android_qr_data_uri }}"
+                  alt="QR-код подключения Android"
+                  class="qr-image">
+
               </div>
             {% endif %}
-            <p class="qr-hint">Ссылка содержит персональный ключ синхронизации. Не передавайте QR-код и ссылку другим людям.</p>
+
+            <p class="qr-hint">
+              Ссылка персональная. Не передавайте её другим людям.
+            </p>
+
           </div>
+
         {% endif %}
-      {% else %}
-        <span class="eyebrow">Шаг 2 из 2</span>
-        <h2>Подключи Telegram</h2>
-        <p>Один клик — и бот будет знать, что это ты. Дальше вся работа с дневником происходит в чате.</p>
+
+      </div>
+
+    </div>
+
+
+  {% else %}
+
+    <div class="dashboard-columns">
+
+      <div class="dashboard-panel">
+
+        <p class="eyebrow">ШАГ 2 ИЗ 2</p>
+        <h2>Подключите Telegram</h2>
+
+        <p class="entry-empty">
+          Один клик свяжет ваш веб-аккаунт с ботом.
+          После этого вся работа с дневником может происходить
+          прямо в Telegram.
+        </p>
 
         {% if bot_username_configured %}
-          <a href="{{ link_url }}" class="btn btn-primary" target="_blank" rel="noopener">Открыть в Telegram</a>
+
+          <div style="margin-top:22px">
+            <a href="{{ link_url }}"
+               class="btn btn-primary btn-large"
+               target="_blank"
+               rel="noopener">
+              Открыть в Telegram ↗
+            </a>
+          </div>
 
           {% if qr_data_uri %}
+
             <div class="qr-block">
-              <div class="qr-divider"><span>или</span></div>
-              <p class="qr-caption">Сканируй с телефона</p>
-              <img src="{{ qr_data_uri }}" alt="QR-код для перехода в Telegram" class="qr-image">
+
+              <div class="qr-divider">
+                <span>или</span>
+              </div>
+
+              <p class="qr-caption">
+                Сканируйте QR-код телефоном
+              </p>
+
+              <img
+                src="{{ qr_data_uri }}"
+                alt="QR-код для подключения Telegram"
+                class="qr-image">
+
+              <p class="qr-hint">
+                Персональная ссылка одноразовая.
+              </p>
+
             </div>
+
           {% endif %}
 
-          <p class="qr-hint">Ссылка одноразовая и рабочая только для этого аккаунта.</p>
         {% else %}
-          <div class="alert alert-error">
-            Бот пока не настроен для веб-подключения (не задан TELEGRAM_BOT_USERNAME в .env на сервере).
+
+          <div class="alert alert-error" style="margin-top:20px">
+            Для подключения нужно указать
+            TELEGRAM_BOT_USERNAME в файле .env.
           </div>
+
         {% endif %}
-      {% endif %}
+
+      </div>
+
+
+      <div class="dashboard-panel">
+
+        <p class="eyebrow">ПОСЛЕ ПОДКЛЮЧЕНИЯ</p>
+        <h2>Что будет дальше</h2>
+
+        <div class="entry-list">
+
+          <div class="entry-item">
+            <span class="entry-icon">🎙</span>
+            <p>Голосовые сообщения преобразуются в текст.</p>
+          </div>
+
+          <div class="entry-item">
+            <span class="entry-icon">◌</span>
+            <p>Записи распределяются по категориям дневника.</p>
+          </div>
+
+          <div class="entry-item">
+            <span class="entry-icon">⌁</span>
+            <p>В кабинете появляются история и показатели активности.</p>
+          </div>
+
+        </div>
+
+      </div>
+
     </div>
-  </div>
+
+  {% endif %}
+
 </section>
 {% endblock %}

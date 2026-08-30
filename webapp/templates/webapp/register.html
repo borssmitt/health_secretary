@@ -1,26 +1,18 @@
 {% extends "webapp/base.html" %}
+{% block title %}Регистрация — Health Secretary{% endblock %}
 {% block content %}
-<section class="form-page">
-  <div class="container">
-    <div class="form-card">
-      <span class="eyebrow">Шаг 1 из 2</span>
-      <h2 style="margin-bottom: 24px;">Регистрация</h2>
-      <form method="post" novalidate>
-        {% csrf_token %}
-        <div class="field">
-          <label for="id_email">Email</label>
-          {{ form.email }}
-          {% if form.email.errors %}<div class="errors">{{ form.email.errors.0 }}</div>{% endif %}
-        </div>
-        <div class="field">
-          <label for="id_password">Пароль</label>
-          {{ form.password }}
-          {% if form.password.errors %}<div class="errors">{{ form.password.errors.0 }}</div>{% endif %}
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Создать аккаунт</button>
-      </form>
-      <p class="form-footer-link">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
-    </div>
+<section class="auth-wrap">
+  <div class="auth-card reveal">
+    <p class="eyebrow">ШАГ 1 ИЗ 2</p>
+    <h1>Создайте аккаунт.</h1>
+    <p>После регистрации вы получите персональную ссылку для безопасной привязки Telegram.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="field"><label for="id_email">Email</label>{{ form.email }}{% if form.email.errors %}<div class="errors">{{ form.email.errors.0 }}</div>{% endif %}</div>
+      <div class="field"><label for="id_password">Пароль</label>{{ form.password }}{% if form.password.errors %}<div class="errors">{{ form.password.errors.0 }}</div>{% endif %}</div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Создать аккаунт</button>
+    </form>
+    <p class="form-footer-link">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
   </div>
 </section>
 {% endblock %}

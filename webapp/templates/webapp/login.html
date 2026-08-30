@@ -1,26 +1,19 @@
 {% extends "webapp/base.html" %}
+{% block title %}Вход — Health Secretary{% endblock %}
 {% block content %}
-<section class="form-page">
-  <div class="container">
-    <div class="form-card">
-      <h2 style="margin-bottom: 24px;">Вход</h2>
-      {% if form.non_field_errors %}
-        <div class="alert alert-error">{{ form.non_field_errors.0 }}</div>
-      {% endif %}
-      <form method="post" novalidate>
-        {% csrf_token %}
-        <div class="field">
-          <label for="id_username">Email</label>
-          {{ form.username }}
-        </div>
-        <div class="field">
-          <label for="id_password">Пароль</label>
-          {{ form.password }}
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Войти</button>
-      </form>
-      <p class="form-footer-link">Ещё нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
-    </div>
+<section class="auth-wrap">
+  <div class="auth-card reveal">
+    <p class="eyebrow">HEALTH SECRETARY</p>
+    <h1>С возвращением.</h1>
+    <p>Войдите в аккаунт, чтобы открыть личный кабинет и историю синхронизированных данных.</p>
+    {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="field"><label for="id_username">Email</label>{{ form.username }}</div>
+      <div class="field"><label for="id_password">Пароль</label>{{ form.password }}</div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Войти</button>
+    </form>
+    <p class="form-footer-link">Ещё нет аккаунта? <a href="{% url 'register' %}">Создать аккаунт</a></p>
   </div>
 </section>
 {% endblock %}
