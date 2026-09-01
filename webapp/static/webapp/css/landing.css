@@ -1195,3 +1195,27 @@ body.landing-page .footer-links a:hover {
     max-width: 100%;
     object-fit: contain;
 }
+
+/* Fine-tune approved pointing robot */
+.life-content {
+    align-items: center;
+}
+
+.life-robot {
+    height: 285px;
+    align-items: center;
+}
+
+.life-robot img {
+    height: 285px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.landing-life {
+    padding-bottom: 8px;
+}
+
+.life-panel {
+    padding-bottom: 0;
+}
