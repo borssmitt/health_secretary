@@ -1,223 +1,490 @@
 {% extends "webapp/base.html" %}
+{% load static %}
+
+{% block title %}Health Secretary — ваш личный секретарь{% endblock %}
+
+{% block body_class %}landing-page{% endblock %}
+
 {% block content %}
-<div id="top">
 
-        <section class="hero section">
-            <div class="hero-copy reveal">
-                <p class="eyebrow">PERSONAL HEALTH OS</p>
-                <h1>Ваш помощник<br><span>в здоровье</span></h1>
+<div class="hs-landing">
 
-                <div class="hero-tagline">
-                    Планируйте. Отслеживайте. Улучшайте.
+    <!-- HERO -->
+    <section class="hs-hero">
+
+        <div class="hs-hero-glow hs-hero-glow-left"></div>
+        <div class="hs-hero-glow hs-hero-glow-right"></div>
+
+        <div class="hs-container hs-hero-grid">
+
+            <div class="hs-hero-copy reveal">
+
+                <div class="hs-kicker">
+                    <span class="hs-kicker-dot"></span>
+                    Ваш личный помощник каждый день
                 </div>
 
-                <p class="hero-text">
-                    Health Secretary — умный дневник и планировщик для лекарств,
-                    питания и тренировок. Отправьте голосовое сообщение в Telegram,
-                    а наш бот превратит его в запись и поможет увидеть картину вашего здоровья.
+                <h1 class="hs-hero-title">
+                    Заботиться о себе
+                    <span>становится проще</span>
+                </h1>
+
+                <p class="hs-hero-lead">
+                    Я — ваш <strong>Health Secretary.</strong>
+                    Личный секретарь, который помогает заботиться о себе
+                    и не забывать о важном.
                 </p>
 
-                <div class="hero-buttons">
-                    <a href="{{ telegram_url }}" class="btn btn-primary btn-large" target="_blank" rel="noopener">
-                        <span class="telegram-mark">➤</span>
-                        Открыть в Telegram
-                    </a>
-                    <a href="#voice" class="text-link">Как это работает <span>↘</span></a>
-                </div>
-
-                <div class="mini-stats">
-                    <div><strong>1 место</strong><span>для всех записей</span></div>
-                    <div><strong>Голос → текст</strong><span>без ручного ввода</span></div>
-                </div>
-            </div>
-
-            <div class="hero-visual reveal">
-                <div class="orbit orbit-a"></div>
-                <div class="orbit orbit-b"></div>
-                <div class="data-line data-line-hero">
-                    <i></i><i></i><i></i><i></i><i></i>
-                </div>
-
-                <div class="laptop">
-                    <div class="laptop-screen">
-                        <div class="screen-topbar">
-                            <div class="mini-brand"><span>♡</span> Health Secretary</div>
-                            <div class="top-icons"><span>⌁</span><span class="avatar">B</span></div>
-                        </div>
-
-                        <div class="dashboard">
-                            <aside class="dashboard-nav">
-                                <a class="active">⌂ <span>Обзор</span></a>
-                                <a>♧ <span>Лекарства</span></a>
-                                <a>♢ <span>Питание</span></a>
-                                <a>⌁ <span>Тренировки</span></a>
-                                <a>◫ <span>Дневник</span></a>
-                                <a>◌ <span>ИИ-анализ</span></a>
-                            </aside>
-
-                            <div class="dashboard-main">
-                                <div class="dashboard-title">
-                                    <div>
-                                        <span class="tiny-label">28 августа</span>
-                                        <h2>Сегодня</h2>
-                                    </div>
-                                    <span class="live-dot">● синхронизировано</span>
-                                </div>
-
-                                <div class="dashboard-cards">
-                                    <article><span>Лекарства</span><strong>3/5</strong><small>приёмов</small></article>
-                                    <article><span>Питание</span><strong>1 640</strong><small>ккал</small></article>
-                                    <article><span>Тренировка</span><strong>46</strong><small>мин</small></article>
-                                </div>
-
-                                <div class="dashboard-grid">
-                                    <article class="chart-card">
-                                        <div class="card-heading"><span>Динамика дня</span><small>7 дней</small></div>
-                                        <div class="chart">
-                                            <div class="chart-line"></div>
-                                            <div class="chart-dot d1"></div><div class="chart-dot d2"></div>
-                                            <div class="chart-dot d3"></div><div class="chart-dot d4"></div>
-                                            <div class="chart-dot d5"></div><div class="chart-dot d6"></div>
-                                        </div>
-                                        <div class="chart-days"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span></div>
-                                    </article>
-
-                                    <article class="schedule-card">
-                                        <div class="card-heading"><span>Следующее</span><small>+ добавить</small></div>
-                                        <div class="schedule-row"><b>●</b><span>Омега-3</span><time>12:00</time></div>
-                                        <div class="schedule-row"><b>●</b><span>Обед</span><time>13:30</time></div>
-                                        <div class="schedule-row"><b>●</b><span>Прогулка</span><time>18:00</time></div>
-                                    </article>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="laptop-base">
-                        <div class="keyboard"></div>
-                        <div class="trackpad"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="features" class="features section">
-            <div class="section-heading reveal">
-                <p class="eyebrow">ВСЁ В ОДНОМ МЕСТЕ</p>
-                <h2>Ваш день.<br><span>Под контролем.</span></h2>
-                <p>Единое пространство для планирования, наблюдения и понимания ваших привычек.</p>
-            </div>
-
-            <div class="feature-grid">
-                <article class="feature-card reveal">
-                    <div class="feature-icon">♧</div>
-                    <h3>Лекарства</h3>
-                    <p>Расписание приёма, напоминания и история выполнения без путаницы.</p>
-                    <span class="feature-number">01</span>
-                </article>
-                <article class="feature-card reveal">
-                    <div class="feature-icon">♢</div>
-                    <h3>Питание</h3>
-                    <p>Дневник питания, калории и наблюдение за рационом день за днём.</p>
-                    <span class="feature-number">02</span>
-                </article>
-                <article class="feature-card reveal">
-                    <div class="feature-icon">⌁</div>
-                    <h3>Тренировки</h3>
-                    <p>Планируйте физическую активность и отслеживайте собственный прогресс.</p>
-                    <span class="feature-number">03</span>
-                </article>
-                <article class="feature-card reveal">
-                    <div class="feature-icon">◌</div>
-                    <h3>ИИ-наблюдение</h3>
-                    <p>ИИ анализирует записи, замечает тенденции и помогает лучше понимать данные.</p>
-                    <span class="feature-number">04</span>
-                </article>
-            </div>
-        </section>
-
-        <section id="voice" class="voice section">
-            <div class="phone-side reveal">
-                <div class="phone">
-                    <div class="phone-notch"></div>
-                    <div class="phone-ui">
-                        <div class="phone-status"><span>9:41</span><span>⌁ ▮▮</span></div>
-                        <div class="phone-header"><span>‹</span><b>Обзор</b><span>⌘</span></div>
-                        <div class="health-score">
-                            <span>Ваш уровень здоровья</span>
-                            <strong>85</strong>
-                            <small>стабильно</small>
-                        </div>
-                        <div class="phone-chart">
-                            <svg viewBox="0 0 320 140" preserveAspectRatio="none">
-                                <polyline points="0,108 25,72 52,88 78,54 106,76 136,67 164,80 196,30 226,53 254,44 282,11 320,28"></polyline>
-                            </svg>
-                            <div class="phone-chart-labels"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span></div>
-                        </div>
-                        <div class="phone-summary">
-                            <div><b>3/5</b><span>лекарства</span></div>
-                            <div><b>1640</b><span>ккал</span></div>
-                            <div><b>46</b><span>мин</span></div>
-                        </div>
-                        <div class="phone-tabs"><span>⌂<small>Обзор</small></span><span>▤<small>Дневник</small></span><span>◫<small>Прогресс</small></span><span>♙<small>Профиль</small></span></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="voice-copy reveal">
-                <p class="eyebrow">TELEGRAM + AI</p>
-                <h2>Ваш голос —<br><span>наш текст.</span></h2>
-                <p class="voice-intro">
-                    Не нужно открывать сложные формы. Просто скажите, что произошло.
-                    Health Secretary превратит голос в структурированную запись.
+                <p class="hs-hero-description">
+                    Тренировки, активность, питание, сон, самочувствие,
+                    привычки или показатели здоровья — вы выбираете,
+                    что важно именно вам. Я помогу это записывать,
+                    планировать и отслеживать.
                 </p>
 
-                <div class="steps">
-                    <article class="step">
-                        <span class="step-icon">➤</span>
-                        <div><b>01. Отправьте голосовое сообщение</b><p>«Принял витамин D, позавтракал и прошёл 7 километров».</p></div>
-                    </article>
-                    <article class="step">
-                        <span class="step-icon">◉</span>
-                        <div><b>02. Бот преобразует речь в текст</b><p>Распознаёт сообщение и определяет лекарства, питание или активность.</p></div>
-                    </article>
-                    <article class="step">
-                        <span class="step-icon">↗</span>
-                        <div><b>03. Дневник обновлён и проанализирован</b><p>Запись сохраняется, а ИИ наблюдает за динамикой ваших привычек.</p></div>
-                    </article>
+                <div class="hs-hero-actions">
+
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}"
+                           class="btn btn-primary btn-large">
+                            Открыть Health Secretary
+                            <span>→</span>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'register' %}"
+                           class="btn btn-primary btn-large">
+                            Начать бесплатно
+                            <span>→</span>
+                        </a>
+
+                        <a href="{% url 'login' %}"
+                           class="hs-secondary-link">
+                            У меня уже есть аккаунт
+                        </a>
+                    {% endif %}
+
                 </div>
 
-                <a href="{{ telegram_url }}" class="btn btn-primary btn-large" target="_blank" rel="noopener">
-                    Начать в Telegram <span>↗</span>
-                </a>
-            </div>
-        </section>
+                <div class="hs-hero-note">
+                    <span>✓</span>
+                    Начните с того, что важно именно вам
+                </div>
 
-        <section id="about" class="ai-strip section reveal">
-            <div class="ai-strip-copy">
-                <p class="eyebrow">ИНТЕЛЛЕКТУАЛЬНЫЙ ДНЕВНИК</p>
-                <h2>Не просто хранить данные.<br><span>Понимать их.</span></h2>
             </div>
-            <div class="ai-points">
-                <span>● Голосовые записи</span>
-                <span>● Умное структурирование</span>
-                <span>● Наблюдение за привычками</span>
-                <span>● Единая история здоровья</span>
-            </div>
-        </section>
 
-        <section id="login" class="cta section reveal">
-            <div class="cta-glow"></div>
-            <p class="eyebrow">HEALTH SECRETARY</p>
-            <h2>Готовы начать<br><span>заботиться о себе?</span></h2>
-            <p>Откройте Health Secretary в Telegram и начните вести свой дневник уже сегодня.</p>
-            <div class="cta-buttons">
-                <a href="{{ telegram_url }}" class="btn btn-primary btn-large" target="_blank" rel="noopener">
-                    <span class="telegram-mark">➤</span>
-                    Открыть в Telegram
-                </a>
-                <a href="{% url "dashboard" %}" class="btn btn-outline">Личный кабинет</a>
+
+            <!-- ROBOT -->
+            <div class="hs-hero-assistant reveal">
+
+                <div class="hs-assistant-orbit hs-orbit-one"></div>
+                <div class="hs-assistant-orbit hs-orbit-two"></div>
+
+                <div class="hs-assistant-card">
+
+                    <div class="hs-online-badge">
+                        <span></span>
+                        Health Secretary
+                    </div>
+
+                    <div class="hs-robot-wrap">
+
+                        <img
+                            src="{% static 'webapp/images/health-secretary-concept.png' %}"
+                            alt="Health Secretary"
+                            class="hs-robot-image"
+                        >
+
+                    </div>
+
+                    <div class="hs-robot-message">
+                        <span class="hs-message-label">Health Secretary</span>
+
+                        <p>
+                            Добро пожаловать! Давайте начнём с того,
+                            что сейчас важно именно вам.
+                        </p>
+                    </div>
+
+                </div>
+
             </div>
-        </section>
-    
+
+        </div>
+
+    </section>
+
+
+
+    <!-- DIRECTIONS -->
+    <section class="hs-help">
+
+        <div class="hs-container">
+
+            <div class="hs-section-heading reveal">
+
+                <span class="hs-section-kicker">
+                    ВАШ ДЕНЬ В ОДНОМ МЕСТЕ
+                </span>
+
+                <h2>
+                    Вот с чем я буду помогать
+                    <span>вам каждый день</span>
+                </h2>
+
+                <p>
+                    Выберите свои направления. Health Secretary
+                    подстроится под ваш образ жизни.
+                </p>
+
+            </div>
+
+
+            <div class="hs-help-grid">
+
+                <article class="hs-help-card reveal">
+                    <div class="hs-help-icon">🏃</div>
+
+                    <div>
+                        <h3>Активность и тренировки</h3>
+                        <p>
+                            Записывайте тренировки, движение и наблюдайте
+                            за своим прогрессом.
+                        </p>
+                    </div>
+
+                    <span class="hs-help-arrow">↗</span>
+                </article>
+
+
+                <article class="hs-help-card reveal">
+                    <div class="hs-help-icon">🥗</div>
+
+                    <div>
+                        <h3>Питание и режим</h3>
+                        <p>
+                            Ведите питание, следите за режимом
+                            и сохраняйте полезные привычки.
+                        </p>
+                    </div>
+
+                    <span class="hs-help-arrow">↗</span>
+                </article>
+
+
+                <article class="hs-help-card reveal">
+                    <div class="hs-help-icon">🌙</div>
+
+                    <div>
+                        <h3>Сон и восстановление</h3>
+                        <p>
+                            Наблюдайте за продолжительностью сна
+                            и качеством восстановления.
+                        </p>
+                    </div>
+
+                    <span class="hs-help-arrow">↗</span>
+                </article>
+
+
+                <article class="hs-help-card reveal">
+                    <div class="hs-help-icon">🙂</div>
+
+                    <div>
+                        <h3>Самочувствие</h3>
+                        <p>
+                            Сохраняйте заметки о своём состоянии
+                            и замечайте изменения со временем.
+                        </p>
+                    </div>
+
+                    <span class="hs-help-arrow">↗</span>
+                </article>
+
+
+                <article class="hs-help-card reveal">
+                    <div class="hs-help-icon">♡</div>
+
+                    <div>
+                        <h3>Показатели здоровья</h3>
+                        <p>
+                            Храните важные для вас показатели
+                            в общей истории.
+                        </p>
+                    </div>
+
+                    <span class="hs-help-arrow">↗</span>
+                </article>
+
+
+                <article class="hs-help-card reveal">
+                    <div class="hs-help-icon">🎯</div>
+
+                    <div>
+                        <h3>Цели и привычки</h3>
+                        <p>
+                            Ставьте цели, планируйте действия
+                            и следите за регулярностью.
+                        </p>
+                    </div>
+
+                    <span class="hs-help-arrow">↗</span>
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- LIVE EXAMPLES -->
+    <section class="hs-conversation">
+
+        <div class="hs-container hs-conversation-grid">
+
+            <div class="hs-conversation-copy reveal">
+
+                <span class="hs-section-kicker">
+                    ПРОСТО РАССКАЖИТЕ
+                </span>
+
+                <h2>
+                    Не нужно заполнять
+                    <span>сложные формы</span>
+                </h2>
+
+                <p>
+                    Пишите или говорите обычными словами.
+                    Health Secretary поможет сохранить информацию
+                    и использовать её дальше.
+                </p>
+
+                <div class="hs-example-list">
+
+                    <div class="hs-example">
+                        <span>🏃</span>
+                        <p>Сегодня пробежал 5 км</p>
+                    </div>
+
+                    <div class="hs-example">
+                        <span>🌙</span>
+                        <p>Спал 7 часов, чувствую себя хорошо</p>
+                    </div>
+
+                    <div class="hs-example">
+                        <span>⏰</span>
+                        <p>Напомни тренировку завтра в 19:00</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="hs-chat-card reveal">
+
+                <div class="hs-chat-header">
+
+                    <div class="hs-chat-avatar">
+                        HS
+                    </div>
+
+                    <div>
+                        <strong>Health Secretary</strong>
+                        <span>
+                            <i></i>
+                            рядом
+                        </span>
+                    </div>
+
+                </div>
+
+
+                <div class="hs-chat-body">
+
+                    <div class="hs-chat-message hs-chat-user">
+                        Сегодня пробежал 5 км
+                    </div>
+
+                    <div class="hs-chat-message hs-chat-secretary">
+
+                        <strong>Записал ✓</strong>
+
+                        <span>
+                            Пробежка · 5 км
+                        </span>
+
+                        <small>
+                            Добавлено в вашу активность за сегодня
+                        </small>
+
+                    </div>
+
+
+                    <div class="hs-auto-data">
+
+                        <div class="hs-auto-icon">
+                            ↻
+                        </div>
+
+                        <div>
+                            <span>Телефон синхронизирован</span>
+                            <strong>7 842 шага</strong>
+                        </div>
+
+                        <small>сегодня</small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- ECOSYSTEM -->
+    <section class="hs-ecosystem">
+
+        <div class="hs-container">
+
+            <div class="hs-section-heading reveal">
+
+                <span class="hs-section-kicker">
+                    HEALTH SECRETARY ВСЕГДА РЯДОМ
+                </span>
+
+                <h2>
+                    Один помощник.
+                    <span>Несколько способов общения.</span>
+                </h2>
+
+                <p>
+                    Начните на сайте, продолжайте в Telegram,
+                    а выбранные данные с телефона смогут
+                    появляться автоматически.
+                </p>
+
+            </div>
+
+
+            <div class="hs-ecosystem-grid">
+
+                <article class="hs-ecosystem-card reveal">
+
+                    <div class="hs-ecosystem-top">
+                        <span class="hs-ecosystem-icon">⌘</span>
+                        <span class="hs-status-pill">WEB</span>
+                    </div>
+
+                    <h3>Личный кабинет</h3>
+
+                    <p>
+                        История, планы, настройки и ваш прогресс
+                        в одном месте.
+                    </p>
+
+                </article>
+
+
+                <article class="hs-ecosystem-card reveal">
+
+                    <div class="hs-ecosystem-top">
+                        <span class="hs-ecosystem-icon">➤</span>
+                        <span class="hs-status-pill">TELEGRAM</span>
+                    </div>
+
+                    <h3>Оставайтесь на связи</h3>
+
+                    <p>
+                        Записывайте события, получайте напоминания
+                        и общайтесь с Health Secretary.
+                    </p>
+
+                </article>
+
+
+                <article class="hs-ecosystem-card reveal">
+
+                    <div class="hs-ecosystem-top">
+                        <span class="hs-ecosystem-icon">⌁</span>
+                        <span class="hs-status-pill">SYNC</span>
+                    </div>
+
+                    <h3>Синхронизируйте телефон</h3>
+
+                    <p>
+                        Активность, шаги и другие выбранные данные
+                        смогут появляться автоматически.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- FINAL CTA -->
+    <section class="hs-final">
+
+        <div class="hs-container">
+
+            <div class="hs-final-card reveal">
+
+                <div class="hs-final-glow"></div>
+
+                <div class="hs-final-content">
+
+                    <span class="hs-section-kicker">
+                        HEALTH SECRETARY
+                    </span>
+
+                    <h2>
+                        Начните заботиться о себе
+                        <span>по-своему</span>
+                    </h2>
+
+                    <p>
+                        Вы выбираете, что важно.
+                        Health Secretary поможет помнить,
+                        планировать и видеть ваш прогресс.
+                    </p>
+
+
+                    {% if user.is_authenticated %}
+
+                        <a href="{% url 'dashboard' %}"
+                           class="btn btn-primary btn-large">
+                            Перейти в Health Secretary
+                            <span>→</span>
+                        </a>
+
+                    {% else %}
+
+                        <a href="{% url 'register' %}"
+                           class="btn btn-primary btn-large">
+                            Создать аккаунт бесплатно
+                            <span>→</span>
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
 </div>
+
 {% endblock %}
