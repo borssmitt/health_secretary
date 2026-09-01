@@ -1166,3 +1166,32 @@ body.landing-page .footer-links a:hover {
         padding-bottom: 28px;
     }
 }
+
+/* Approved device composition */
+.ecosystem-devices {
+    min-height: 250px;
+    height: auto;
+    overflow: visible;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ecosystem-devices img {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    opacity: 1;
+    border-radius: 0;
+}
+
+/* Approved pointing robot */
+.life-robot img {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
