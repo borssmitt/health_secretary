@@ -28,14 +28,11 @@
         </button>
 
         <nav class="main-nav">
-            <a href="{% url 'landing' %}">Главная</a>
-            <a href="{% url 'features' %}">Возможности</a>
-            {% if user.is_authenticated %}
-                <a href="{% url 'dashboard' %}">Кабинет</a>
-                <a href="{% url 'feedback' %}">Обратная связь</a>
-            {% else %}
-                <a href="{% url 'feedback' %}">О проекте</a>
-		<a href="{% url 'login' %}" class="mobile-login-link">Войти</a>
+            <a href="{% url 'landing' %}#possibilities">Возможности</a>
+            <a href="{% url 'landing' %}#how-it-works">Как это работает</a>
+            <a href="{% url 'landing' %}#examples">Примеры</a>
+            {% if not user.is_authenticated %}
+                <a href="{% url 'login' %}" class="mobile-login-link">Войти</a>
             {% endif %}
         </nav>
 
