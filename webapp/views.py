@@ -49,9 +49,17 @@ def register(request):
     if request.method == "POST":
         form = RegisterForm(request.POST)
         if form.is_valid():
+            name = form.cleaned_data["name"].strip()
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
-            user = User.objects.create_user(username=email, email=email, password=password)
+
+            user = User.objects.create_user(
+                username=email,
+                email=email,
+                password=password,
+                first_name=name,
+            )
+
             login(request, user)
             return redirect("onboarding_about")
     else:

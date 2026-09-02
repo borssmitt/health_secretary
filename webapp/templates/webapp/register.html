@@ -1,124 +1,225 @@
-{% extends "webapp/base.html" %}
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Создать аккаунт — Health Secretary</title>
+  <link rel="stylesheet" href="{% static 'webapp/css/onboarding.css' %}">
+</head>
 
-{% block title %}Создать аккаунт — Health Secretary{% endblock %}
+<body>
+<main class="onboarding-page">
+  <div class="onboarding-shell">
 
-{% block content %}
-<section class="signup-page">
-  <div class="signup-shell">
+    <header class="onboarding-top">
+      <a href="{% url 'landing' %}" class="onboarding-back" aria-label="Назад">‹</a>
 
-    <div class="signup-intro">
-      <div class="signup-badge">
-        <span class="signup-badge-dot"></span>
-        Начнём знакомство
-      </div>
-
-      <h1>
-        Создайте свой
-        <span>Health Secretary</span>
-      </h1>
-
-      <p>
-        Один аккаунт для вашего Health Secretary —
-        в браузере, Telegram и на телефоне.
-      </p>
-
-      <div class="signup-points">
-        <div class="signup-point">
-          <span>✓</span>
-          <div>
-            <strong>Всё в одном месте</strong>
-            <small>Активность, питание, сон, самочувствие и привычки.</small>
-          </div>
+      <div class="onboarding-progress">
+        <div class="progress-step active">
+          <span class="progress-number">1</span>
+          <span>Аккаунт</span>
         </div>
 
-        <div class="signup-point">
-          <span>✓</span>
-          <div>
-            <strong>Без лишней настройки</strong>
-            <small>После регистрации я проведу вас по следующим шагам.</small>
-          </div>
+        <div class="progress-step">
+          <span class="progress-number">2</span>
+          <span>О вас</span>
         </div>
 
-        <div class="signup-point">
-          <span>✓</span>
-          <div>
-            <strong>Вы решаете, что отслеживать</strong>
-            <small>Используйте только те возможности, которые нужны именно вам.</small>
-          </div>
+        <div class="progress-step">
+          <span class="progress-number">3</span>
+          <span>Готово</span>
         </div>
       </div>
-    </div>
 
-    <div class="signup-card">
+      <span></span>
+    </header>
 
-      <div class="signup-step">
-        <span>ШАГ 1</span>
-        <span class="signup-step-line">
-          <i></i>
-        </span>
+    <section class="signup-hero">
+      <div class="signup-kicker">
+        Первый шаг к заботе о себе 💚
       </div>
 
-      <div class="signup-card-head">
-        <h2>Создать аккаунт</h2>
-        <p>Это займёт меньше минуты.</p>
+      <div class="signup-copy">
+        <h1>
+          Давайте создадим
+          <span>ваш аккаунт</span>
+        </h1>
+
+        <p>
+          Это займёт меньше минуты.<br>
+          Вы получите доступ ко всем функциям<br>
+          Health Secretary на всех устройствах.
+        </p>
       </div>
 
-      <form method="post" novalidate class="signup-form">
+      <img
+        class="signup-robot"
+        src="{% static 'webapp/images/robot-secretary.png' %}"
+        alt="Health Secretary">
+    </section>
+
+    <section class="signup-form-card">
+      <form method="post" novalidate>
         {% csrf_token %}
 
         {% if form.non_field_errors %}
-          <div class="signup-form-error">
+          <div class="signup-error">
             {{ form.non_field_errors.0 }}
           </div>
         {% endif %}
 
         <div class="signup-field">
-          <label for="id_email">Email</label>
-          {{ form.email }}
+          <span class="signup-field-icon">♙</span>
 
-          {% if form.email.errors %}
-            <div class="signup-field-error">
-              {{ form.email.errors.0 }}
-            </div>
+          <div class="signup-field-body">
+            <label for="{{ form.name.id_for_label }}">Ваше имя</label>
+            {{ form.name }}
+          </div>
+
+          {% if form.name.errors %}
+            <div class="signup-error">{{ form.name.errors.0 }}</div>
           {% endif %}
         </div>
 
         <div class="signup-field">
-          <label for="id_password">Пароль</label>
-          {{ form.password }}
+          <span class="signup-field-icon">✉</span>
 
-          {% if form.password.errors %}
-            <div class="signup-field-error">
-              {{ form.password.errors.0 }}
-            </div>
+          <div class="signup-field-body">
+            <label for="{{ form.email.id_for_label }}">Email</label>
+            {{ form.email }}
+          </div>
+
+          {% if form.email.errors %}
+            <div class="signup-error">{{ form.email.errors.0 }}</div>
           {% endif %}
-
-          <small class="signup-password-hint">
-            Используйте надёжный пароль, который вы не применяете на других сайтах.
-          </small>
         </div>
 
-        <button type="submit" class="signup-submit">
-          Создать аккаунт
-          <span>→</span>
-        </button>
-      </form>
+        <div class="signup-field">
+          <span class="signup-field-icon">♙</span>
 
-      <p class="signup-login">
-        Уже есть аккаунт?
-        <a href="{% url 'login' %}">Войти</a>
+          <div class="signup-field-body">
+            <label for="{{ form.password.id_for_label }}">Пароль</label>
+            {{ form.password }}
+          </div>
+
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-toggle="{{ form.password.id_for_label }}"
+            aria-label="Показать пароль">◉</button>
+
+          {% if form.password.errors %}
+            <div class="signup-error">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="signup-field">
+          <span class="signup-field-icon">♙</span>
+
+          <div class="signup-field-body">
+            <label for="{{ form.password_repeat.id_for_label }}">Повторите пароль</label>
+            {{ form.password_repeat }}
+          </div>
+
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-toggle="{{ form.password_repeat.id_for_label }}"
+            aria-label="Показать пароль">◉</button>
+
+          {% if form.password_repeat.errors %}
+            <div class="signup-error">{{ form.password_repeat.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="terms-row">
+          {{ form.terms }}
+
+          <div class="terms-text">
+            Я согласен с
+            <a href="#">Условиями использования</a><br>
+            и <a href="#">Политикой конфиденциальности</a>
+
+            {% if form.terms.errors %}
+              <div class="signup-error">{{ form.terms.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="create-account-btn">
+          <span>♙</span>
+          Создать аккаунт бесплатно
+        </button>
+
+        <div class="social-separator">
+          <span>или продолжить с</span>
+        </div>
+
+        <div class="social-buttons">
+          <button type="button" class="social-btn" disabled>
+            <span class="social-icon telegram">●</span>
+            Telegram
+          </button>
+
+          <button type="button" class="social-btn" disabled>
+            <span class="social-icon google">G</span>
+            Google
+          </button>
+
+          <button type="button" class="social-btn" disabled>
+            <span class="social-icon apple">●</span>
+            Apple
+          </button>
+        </div>
+
+        <div class="security-note">
+          <strong>♙ Ваши данные под надёжной защитой.</strong>
+          Мы не передаём информацию третьим лицам.
+        </div>
+      </form>
+    </section>
+
+    <section class="companion-card">
+      <div class="companion-message-icon">▰</div>
+
+      <h2>Я рядом на каждом шаге!</h2>
+
+      <p>
+        После регистрации я помогу вам<br>
+        настроить всё под себя: выберем,<br>
+        что важно именно вам, и подключим<br>
+        удобные инструменты.
       </p>
 
-      <div class="signup-security">
-        <span>♡</span>
-        <p>
-          Ваши данные принадлежат вам.
-          Health Secretary использует их только для работы вашего личного помощника.
-        </p>
+      <div class="companion-signature">
+        Поехали! Я с вами ♡
       </div>
 
-    </div>
+      <img
+        class="companion-robot"
+        src="{% static 'webapp/images/robot-secretary-pointing.png' %}"
+        alt="">
+    </section>
 
   </div>
-</section>
-{% endblock %}
+</main>
+
+<script>
+document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const input = document.getElementById(button.dataset.passwordToggle);
+
+        if (!input) return;
+
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.setAttribute(
+            "aria-label",
+            show ? "Скрыть пароль" : "Показать пароль"
+        );
+    });
+});
+</script>
+</body>
+</html>
