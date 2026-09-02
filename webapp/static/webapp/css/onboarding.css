@@ -471,30 +471,56 @@ input {
 
 @media (min-width: 900px) {
     .onboarding-page {
-        padding: 28px 32px 48px;
+        padding: 24px 30px 40px;
+        background:
+            radial-gradient(circle at 35% 50%, rgba(18, 96, 39, .12), transparent 34%),
+            radial-gradient(circle at 75% 72%, rgba(20, 111, 44, .08), transparent 30%),
+            #000;
     }
 
     .onboarding-shell {
         width: min(1440px, 100%);
-        min-height: calc(100vh - 56px);
-        padding: 28px 46px 40px;
+        min-height: calc(100vh - 48px);
+        padding: 28px 46px 38px;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(520px, 620px);
-        grid-template-rows: auto auto auto;
+        grid-template-columns: minmax(0, 1.08fr) minmax(560px, .92fr);
+        grid-template-rows: auto 1fr;
         column-gap: 70px;
-        align-items: start;
-        border-radius: 0;
+        border: 1px solid rgba(102, 164, 112, .28);
+        border-radius: 24px;
+        background:
+            radial-gradient(circle at 34% 58%, rgba(15, 104, 39, .16), transparent 31%),
+            radial-gradient(circle at 88% 38%, rgba(28, 121, 45, .08), transparent 25%),
+            linear-gradient(180deg, #00100a 0%, #000c07 100%);
     }
 
     .onboarding-top {
         grid-column: 1 / -1;
-        grid-template-columns: 60px 1fr 60px;
-        margin-bottom: 24px;
+        grid-template-columns: 180px 1fr 180px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .onboarding-back {
+        width: auto;
+        height: auto;
+        border: 0;
+        background: transparent;
+        color: transparent;
+        pointer-events: none;
+    }
+
+    .onboarding-back::after {
+        content: "♡  Health Secretary";
+        color: #f3f4f3;
+        white-space: nowrap;
+        font-size: 20px;
+        font-weight: 700;
     }
 
     .onboarding-progress {
         width: 100%;
-        max-width: 500px;
+        max-width: 470px;
     }
 
     .progress-step {
@@ -502,62 +528,109 @@ input {
     }
 
     .progress-number {
-        width: 38px;
-        height: 38px;
-        margin-bottom: 8px;
-        font-size: 14px;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 7px;
+        font-size: 15px;
     }
 
     .onboarding-progress::before {
-        top: 19px;
+        top: 20px;
     }
 
     .signup-hero {
         grid-column: 1;
         grid-row: 2;
-        min-height: 500px;
-        padding-top: 20px;
+        min-height: 760px;
+        padding: 72px 0 0;
+        overflow: hidden;
     }
 
     .signup-kicker {
         min-height: 42px;
         padding: 0 16px;
+        border-radius: 999px;
         font-size: 15px;
-        border-radius: 14px;
     }
 
     .signup-copy {
-        width: 62%;
+        width: 100%;
+        max-width: 560px;
         margin-top: 28px;
+        position: relative;
+        z-index: 5;
     }
 
     .signup-copy h1 {
-        font-size: clamp(48px, 4.6vw, 72px);
+        font-size: clamp(50px, 4.5vw, 70px);
         line-height: .98;
+        letter-spacing: -.045em;
+    }
+
+    .signup-copy h1 span {
+        display: block;
+        margin-top: 4px;
     }
 
     .signup-copy p {
-        margin-top: 24px;
+        max-width: 470px;
+        margin-top: 26px;
         font-size: 17px;
         line-height: 1.7;
     }
 
     .signup-robot {
-        right: 0;
-        bottom: -12px;
-        width: 58%;
-        max-width: 440px;
+        right: auto;
+        left: 50%;
+        bottom: 10px;
+        width: 62%;
+        max-width: 470px;
+        transform: translateX(-42%);
+        z-index: 3;
+        filter:
+            drop-shadow(0 24px 45px rgba(0,0,0,.38))
+            drop-shadow(0 0 25px rgba(43, 202, 76, .08));
+    }
+
+    .signup-hero::before,
+    .signup-hero::after {
+        content: "";
+        position: absolute;
+        border: 1px solid rgba(84, 211, 80, .18);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .signup-hero::before {
+        width: 560px;
+        height: 560px;
+        left: 50%;
+        bottom: -20px;
+        transform: translateX(-47%);
+    }
+
+    .signup-hero::after {
+        width: 430px;
+        height: 430px;
+        left: 50%;
+        bottom: 45px;
+        transform: translateX(-47%);
     }
 
     .signup-form-card {
         grid-column: 2;
-        grid-row: 2 / span 2;
-        padding: 24px 28px 28px;
-        border-radius: 20px;
+        grid-row: 2;
+        align-self: start;
+        margin-top: 36px;
+        padding: 26px 28px 30px;
+        border-radius: 22px;
+        background:
+            radial-gradient(circle at 85% 15%, rgba(44, 160, 61, .07), transparent 28%),
+            linear-gradient(180deg, rgba(3, 27, 18, .97), rgba(1, 18, 12, .98));
     }
 
     .signup-field {
-        min-height: 78px;
+        min-height: 80px;
         margin-bottom: 14px;
         padding: 10px 16px;
         grid-template-columns: 40px 1fr auto;
@@ -581,7 +654,7 @@ input {
     }
 
     .terms-row {
-        margin: 18px 3px 20px;
+        margin: 20px 4px 22px;
     }
 
     .terms-text {
@@ -619,39 +692,48 @@ input {
     }
 
     .companion-card {
-        grid-column: 1;
-        grid-row: 3;
-        min-height: 245px;
-        margin-top: 26px;
-        padding: 58px 44% 32px 30px;
-        border-radius: 20px;
+        display: none;
+    }
+}
+
+@media (min-width: 900px) {
+    .hero-orbit-icon {
+        position: absolute;
+        z-index: 4;
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(89, 209, 82, .28);
+        border-radius: 50%;
+        background: rgba(7, 35, 18, .72);
+        color: #89dc69;
+        font-size: 22px;
+        box-shadow: 0 0 24px rgba(58, 196, 64, .06);
     }
 
-    .companion-message-icon {
-        top: 22px;
-        left: 30px;
-        font-size: 30px;
+    .orbit-1 {
+        left: 8%;
+        bottom: 210px;
     }
 
-    .companion-card h2 {
-        font-size: 24px;
-        margin-bottom: 10px;
+    .orbit-2 {
+        left: 18%;
+        bottom: 80px;
     }
 
-    .companion-card p {
-        font-size: 14px;
-        line-height: 1.65;
+    .orbit-3 {
+        right: 10%;
+        bottom: 300px;
     }
 
-    .companion-signature {
-        margin-top: 20px;
-        padding: 11px 17px;
-        font-size: 17px;
+    .orbit-4 {
+        right: 7%;
+        bottom: 165px;
     }
 
-    .companion-robot {
-        width: 42%;
-        max-width: 260px;
-        right: 18px;
+    .orbit-5 {
+        right: 18%;
+        bottom: 410px;
     }
 }
