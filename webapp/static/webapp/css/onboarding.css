@@ -811,3 +811,98 @@ input {
         bottom: 115px;
     }
 }
+
+
+/* ==========================================================
+   MOBILE SIGNUP HERO FIX
+   ========================================================== */
+
+@media (max-width: 899px) {
+
+    .signup-hero {
+        min-height: 0;
+        padding-top: 22px;
+        padding-bottom: 0;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        overflow: visible;
+    }
+
+    .signup-kicker {
+        align-self: flex-start;
+    }
+
+    .signup-copy {
+        width: 100%;
+        margin-top: 16px;
+        padding-right: 0;
+        align-self: stretch;
+    }
+
+    .signup-copy p {
+        max-width: 330px;
+    }
+
+    /*
+       На mobile робот участвует в обычном потоке.
+       Поэтому hero больше не создаёт огромное пустое место.
+    */
+    .signup-robot {
+        position: relative;
+        left: auto;
+        right: auto;
+        bottom: auto;
+
+        display: block;
+
+        width: 210px;
+        max-width: 58vw;
+        height: auto;
+
+        margin: 12px auto -5px;
+
+        transform: none;
+
+        z-index: 2;
+    }
+
+    /*
+       Orbit icons предназначены для PC-композиции.
+       На телефоне убираем их.
+    */
+    .hero-orbit-icon {
+        display: none !important;
+    }
+
+    /*
+       Desktop decorative circles must not leak
+       into mobile layout.
+    */
+    .signup-hero::before,
+    .signup-hero::after {
+        display: none !important;
+        content: none !important;
+    }
+}
+
+
+@media (max-width: 430px) {
+
+    .signup-copy {
+        width: 100%;
+    }
+
+    .signup-copy h1 {
+        font-size: 24px;
+        line-height: 1.05;
+    }
+
+    .signup-robot {
+        width: 195px;
+        max-width: 60vw;
+        margin-top: 10px;
+    }
+}
