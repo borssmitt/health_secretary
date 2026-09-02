@@ -2050,3 +2050,15 @@ body.landing-page .footer-links a:hover {
         top: 68px !important;
     }
 }
+
+/* Smaller orbit dots */
+@media (min-width: 561px) {
+    .orbit-dot {
+        width: 5px !important;
+        height: 5px !important;
+
+        box-shadow:
+            0 0 3px #7cff5b,
+            0 0 6px rgba(124,255,91,.85) !important;
+    }
+}
