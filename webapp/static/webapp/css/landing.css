@@ -1990,3 +1990,63 @@ body.landing-page .footer-links a:hover {
         width: 370px;
     }
 }
+
+/* Bright orbit dots — fixed positions */
+@media (min-width: 561px) {
+
+    .orbit-dot {
+        position: absolute !important;
+        z-index: 20 !important;
+
+        width: 9px !important;
+        height: 9px !important;
+
+        border-radius: 50% !important;
+
+        background: #7cff5b !important;
+
+        box-shadow:
+            0 0 4px #7cff5b,
+            0 0 9px #7cff5b,
+            0 0 16px rgba(124,255,91,.95) !important;
+
+        transform: translate(-50%, -50%) !important;
+        pointer-events: none;
+    }
+
+    /* между верхней и правой верхней иконками */
+    .dot-1 {
+        left: calc(50% + 125px) !important;
+        top: 68px !important;
+    }
+
+    /* между правыми верхней и нижней */
+    .dot-2 {
+        left: calc(50% + 250px) !important;
+        top: 285px !important;
+    }
+
+    /* между правой нижней и нижней */
+    .dot-3 {
+        left: calc(50% + 125px) !important;
+        top: 502px !important;
+    }
+
+    /* между нижней и левой нижней */
+    .dot-4 {
+        left: calc(50% - 125px) !important;
+        top: 502px !important;
+    }
+
+    /* между левыми нижней и верхней */
+    .dot-5 {
+        left: calc(50% - 250px) !important;
+        top: 285px !important;
+    }
+
+    /* между левой верхней и верхней */
+    .dot-6 {
+        left: calc(50% - 125px) !important;
+        top: 68px !important;
+    }
+}
