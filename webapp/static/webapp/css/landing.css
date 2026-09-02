@@ -1219,3 +1219,40 @@ body.landing-page .footer-links a:hover {
 .life-panel {
     padding-bottom: 0;
 }
+
+
+/* Health Secretary unified robot icons */
+.floating-icon {
+    border-radius: 50%;
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            rgba(42,109,42,.22),
+            rgba(3,27,16,.78)
+        );
+    border-color: rgba(94,216,76,.30);
+    box-shadow:
+        inset 0 0 18px rgba(74,204,67,.04),
+        0 0 24px rgba(74,204,67,.07);
+}
+
+.floating-icon svg {
+    width: 31px;
+    height: 31px;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    filter:
+        drop-shadow(0 0 5px rgba(112,222,81,.16));
+}
+
+@media (max-width: 560px) {
+    .floating-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+}
