@@ -1532,3 +1532,107 @@ body.landing-page .footer-links a:hover {
         width: min(360px, 100%);
     }
 }
+
+
+/* =========================================================
+   ORBIT DOTS — visible glowing markers
+   ========================================================= */
+
+.orbit-dot {
+    width: 9px;
+    height: 9px;
+
+    position: absolute;
+    left: 50%;
+    top: 270px;
+
+    z-index: 10;
+
+    border-radius: 50%;
+
+    background: #72f05a;
+
+    box-shadow:
+        0 0 5px #72f05a,
+        0 0 10px rgba(114,240,90,.95),
+        0 0 18px rgba(114,240,90,.55);
+
+    pointer-events: none;
+}
+
+/* slightly move dots outside dashed stroke */
+.dot-1 {
+    transform: translate(-50%,-50%) rotate(30deg) translateY(-252px);
+}
+
+.dot-2 {
+    transform: translate(-50%,-50%) rotate(90deg) translateY(-252px);
+}
+
+.dot-3 {
+    transform: translate(-50%,-50%) rotate(150deg) translateY(-252px);
+}
+
+.dot-4 {
+    transform: translate(-50%,-50%) rotate(210deg) translateY(-252px);
+}
+
+.dot-5 {
+    transform: translate(-50%,-50%) rotate(270deg) translateY(-252px);
+}
+
+.dot-6 {
+    transform: translate(-50%,-50%) rotate(330deg) translateY(-252px);
+}
+
+
+/* =========================================================
+   PILL ICON — half filled
+   ========================================================= */
+
+.icon-pills .pill-outline {
+    fill: none;
+    stroke: currentColor;
+}
+
+.icon-pills .pill-fill {
+    fill: currentColor;
+    stroke: none;
+}
+
+
+/* Mobile dots */
+
+@media (max-width: 560px) {
+
+    .orbit-dot {
+        width: 7px;
+        height: 7px;
+        top: 188px;
+        z-index: 10;
+    }
+
+    .dot-1 {
+        transform: translate(-50%,-50%) rotate(30deg) translateY(-172px);
+    }
+
+    .dot-2 {
+        transform: translate(-50%,-50%) rotate(90deg) translateY(-172px);
+    }
+
+    .dot-3 {
+        transform: translate(-50%,-50%) rotate(150deg) translateY(-172px);
+    }
+
+    .dot-4 {
+        transform: translate(-50%,-50%) rotate(210deg) translateY(-172px);
+    }
+
+    .dot-5 {
+        transform: translate(-50%,-50%) rotate(270deg) translateY(-172px);
+    }
+
+    .dot-6 {
+        transform: translate(-50%,-50%) rotate(330deg) translateY(-172px);
+    }
+}
