@@ -53,7 +53,7 @@ def register(request):
             password = form.cleaned_data["password"]
             user = User.objects.create_user(username=email, email=email, password=password)
             login(request, user)
-            return redirect("dashboard")
+            return redirect("onboarding_about")
     else:
         form = RegisterForm()
 
@@ -222,3 +222,27 @@ def activity_today(request):
 
 def health(request):
     return JsonResponse({"status": "ok"})
+
+
+# ============================================================
+# Onboarding
+# ============================================================
+
+@login_required
+def onboarding_about(request):
+    return render(request, "webapp/onboarding/about.html")
+
+
+@login_required
+def onboarding_telegram(request):
+    return render(request, "webapp/onboarding/telegram.html")
+
+
+@login_required
+def onboarding_phone(request):
+    return render(request, "webapp/onboarding/phone.html")
+
+
+@login_required
+def onboarding_complete(request):
+    return render(request, "webapp/onboarding/complete.html")

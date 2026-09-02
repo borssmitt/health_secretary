@@ -1,18 +1,124 @@
 {% extends "webapp/base.html" %}
-{% block title %}Регистрация — Health Secretary{% endblock %}
+
+{% block title %}Создать аккаунт — Health Secretary{% endblock %}
+
 {% block content %}
-<section class="auth-wrap">
-  <div class="auth-card reveal">
-    <p class="eyebrow">ШАГ 1 ИЗ 2</p>
-    <h1>Создайте аккаунт.</h1>
-    <p>После регистрации вы получите персональную ссылку для безопасной привязки Telegram.</p>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      <div class="field"><label for="id_email">Email</label>{{ form.email }}{% if form.email.errors %}<div class="errors">{{ form.email.errors.0 }}</div>{% endif %}</div>
-      <div class="field"><label for="id_password">Пароль</label>{{ form.password }}{% if form.password.errors %}<div class="errors">{{ form.password.errors.0 }}</div>{% endif %}</div>
-      <button type="submit" class="btn btn-primary" style="width:100%">Создать аккаунт</button>
-    </form>
-    <p class="form-footer-link">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+<section class="signup-page">
+  <div class="signup-shell">
+
+    <div class="signup-intro">
+      <div class="signup-badge">
+        <span class="signup-badge-dot"></span>
+        Начнём знакомство
+      </div>
+
+      <h1>
+        Создайте свой
+        <span>Health Secretary</span>
+      </h1>
+
+      <p>
+        Один аккаунт для вашего Health Secretary —
+        в браузере, Telegram и на телефоне.
+      </p>
+
+      <div class="signup-points">
+        <div class="signup-point">
+          <span>✓</span>
+          <div>
+            <strong>Всё в одном месте</strong>
+            <small>Активность, питание, сон, самочувствие и привычки.</small>
+          </div>
+        </div>
+
+        <div class="signup-point">
+          <span>✓</span>
+          <div>
+            <strong>Без лишней настройки</strong>
+            <small>После регистрации я проведу вас по следующим шагам.</small>
+          </div>
+        </div>
+
+        <div class="signup-point">
+          <span>✓</span>
+          <div>
+            <strong>Вы решаете, что отслеживать</strong>
+            <small>Используйте только те возможности, которые нужны именно вам.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="signup-card">
+
+      <div class="signup-step">
+        <span>ШАГ 1</span>
+        <span class="signup-step-line">
+          <i></i>
+        </span>
+      </div>
+
+      <div class="signup-card-head">
+        <h2>Создать аккаунт</h2>
+        <p>Это займёт меньше минуты.</p>
+      </div>
+
+      <form method="post" novalidate class="signup-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="signup-form-error">
+            {{ form.non_field_errors.0 }}
+          </div>
+        {% endif %}
+
+        <div class="signup-field">
+          <label for="id_email">Email</label>
+          {{ form.email }}
+
+          {% if form.email.errors %}
+            <div class="signup-field-error">
+              {{ form.email.errors.0 }}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="signup-field">
+          <label for="id_password">Пароль</label>
+          {{ form.password }}
+
+          {% if form.password.errors %}
+            <div class="signup-field-error">
+              {{ form.password.errors.0 }}
+            </div>
+          {% endif %}
+
+          <small class="signup-password-hint">
+            Используйте надёжный пароль, который вы не применяете на других сайтах.
+          </small>
+        </div>
+
+        <button type="submit" class="signup-submit">
+          Создать аккаунт
+          <span>→</span>
+        </button>
+      </form>
+
+      <p class="signup-login">
+        Уже есть аккаунт?
+        <a href="{% url 'login' %}">Войти</a>
+      </p>
+
+      <div class="signup-security">
+        <span>♡</span>
+        <p>
+          Ваши данные принадлежат вам.
+          Health Secretary использует их только для работы вашего личного помощника.
+        </p>
+      </div>
+
+    </div>
+
   </div>
 </section>
 {% endblock %}

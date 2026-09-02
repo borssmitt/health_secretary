@@ -8,6 +8,12 @@ urlpatterns = [
     path("login/", views.EmailLoginView.as_view(), name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("dashboard/", views.dashboard, name="dashboard"),
+
+    # Onboarding
+    path("onboarding/about/", views.onboarding_about, name="onboarding_about"),
+    path("onboarding/telegram/", views.onboarding_telegram, name="onboarding_telegram"),
+    path("onboarding/phone/", views.onboarding_phone, name="onboarding_phone"),
+    path("onboarding/complete/", views.onboarding_complete, name="onboarding_complete"),
     path("feedback/", views.feedback_view, name="feedback"),
     path("api/activity/sync/", views.sync_activity, name="sync_activity"),
     path("api/activity/today/", views.activity_today, name="activity_today"),
