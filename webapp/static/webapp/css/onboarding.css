@@ -737,3 +737,77 @@ input {
         bottom: 410px;
     }
 }
+
+
+/* Desktop robot orbit icons */
+@media (min-width: 900px) {
+    .hero-orbit-icon {
+        position: absolute;
+        z-index: 4;
+
+        width: 62px;
+        height: 62px;
+
+        display: grid;
+        place-items: center;
+
+        border: 1px solid rgba(94, 216, 76, .30);
+        border-radius: 50%;
+
+        background:
+            radial-gradient(circle at 50% 50%,
+                rgba(42, 109, 42, .22),
+                rgba(3, 27, 16, .78));
+
+        color: #b0e879;
+
+        box-shadow:
+            inset 0 0 18px rgba(74, 204, 67, .04),
+            0 0 24px rgba(74, 204, 67, .07);
+
+        pointer-events: none;
+    }
+
+    .hero-orbit-icon svg {
+        width: 29px;
+        height: 29px;
+
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+
+        filter: drop-shadow(0 0 5px rgba(112, 222, 81, .16));
+    }
+
+    .orbit-calendar {
+        left: 5%;
+        bottom: 305px;
+    }
+
+    .orbit-chart {
+        left: 7%;
+        bottom: 165px;
+    }
+
+    .orbit-heart {
+        left: 17%;
+        bottom: 55px;
+    }
+
+    .orbit-dumbbell {
+        right: 9%;
+        bottom: 375px;
+    }
+
+    .orbit-pills {
+        right: 5%;
+        bottom: 245px;
+    }
+
+    .orbit-bell {
+        right: 8%;
+        bottom: 115px;
+    }
+}
