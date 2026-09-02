@@ -906,3 +906,16 @@ input {
         margin-top: 10px;
     }
 }
+
+/* Health Secretary logo/link returns to landing */
+@media (min-width: 900px) {
+    .onboarding-back {
+        pointer-events: auto !important;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .onboarding-back::after {
+        pointer-events: none;
+    }
+}
