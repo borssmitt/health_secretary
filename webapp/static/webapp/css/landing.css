@@ -1256,3 +1256,137 @@ body.landing-page .footer-links a:hover {
         height: 23px;
     }
 }
+
+
+/* =========================================================
+   HERO ORBIT ICONS — unified Health Secretary style
+   ========================================================= */
+
+.floating-icon {
+    width: 68px;
+    height: 68px;
+
+    position: absolute;
+    z-index: 5;
+
+    display: grid;
+    place-items: center;
+
+    border: 1px solid rgba(94, 216, 76, .30);
+    border-radius: 50%;
+
+    color: #79ef61;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(27, 91, 35, .30),
+            rgba(3, 27, 16, .90)
+        );
+
+    box-shadow:
+        inset 0 0 18px rgba(74, 204, 67, .05),
+        0 0 25px rgba(74, 204, 67, .08);
+
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.floating-icon svg {
+    width: 31px;
+    height: 31px;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    filter: drop-shadow(0 0 5px rgba(112, 222, 81, .18));
+}
+
+
+/* 6 равномерных точек вокруг круга */
+
+.icon-calendar {
+    left: 50%;
+    top: 4px;
+}
+
+.icon-dumbbell {
+    left: calc(50% + 208px);
+    top: 122px;
+}
+
+.icon-pills {
+    left: calc(50% + 208px);
+    top: 362px;
+}
+
+.icon-bell {
+    left: 50%;
+    top: 482px;
+}
+
+.icon-heart {
+    left: calc(50% - 208px);
+    top: 362px;
+}
+
+.icon-chart {
+    left: calc(50% - 208px);
+    top: 122px;
+}
+
+
+/* старый текст возле робота больше не используется */
+
+.robot-note {
+    display: none !important;
+}
+
+
+/* Mobile */
+
+@media (max-width: 560px) {
+
+    .floating-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .floating-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .icon-calendar {
+        left: 50%;
+        top: 10px;
+    }
+
+    .icon-dumbbell {
+        left: calc(50% + 145px);
+        top: 92px;
+    }
+
+    .icon-pills {
+        left: calc(50% + 145px);
+        top: 258px;
+    }
+
+    .icon-bell {
+        left: 50%;
+        top: 340px;
+    }
+
+    .icon-heart {
+        left: calc(50% - 145px);
+        top: 258px;
+    }
+
+    .icon-chart {
+        left: calc(50% - 145px);
+        top: 92px;
+    }
+}
