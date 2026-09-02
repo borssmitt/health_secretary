@@ -463,3 +463,195 @@ input {
         font-size: 11px;
     }
 }
+
+
+/* ==========================================================
+   Desktop layout
+   ========================================================== */
+
+@media (min-width: 900px) {
+    .onboarding-page {
+        padding: 28px 32px 48px;
+    }
+
+    .onboarding-shell {
+        width: min(1440px, 100%);
+        min-height: calc(100vh - 56px);
+        padding: 28px 46px 40px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(520px, 620px);
+        grid-template-rows: auto auto auto;
+        column-gap: 70px;
+        align-items: start;
+        border-radius: 0;
+    }
+
+    .onboarding-top {
+        grid-column: 1 / -1;
+        grid-template-columns: 60px 1fr 60px;
+        margin-bottom: 24px;
+    }
+
+    .onboarding-progress {
+        width: 100%;
+        max-width: 500px;
+    }
+
+    .progress-step {
+        font-size: 13px;
+    }
+
+    .progress-number {
+        width: 38px;
+        height: 38px;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .onboarding-progress::before {
+        top: 19px;
+    }
+
+    .signup-hero {
+        grid-column: 1;
+        grid-row: 2;
+        min-height: 500px;
+        padding-top: 20px;
+    }
+
+    .signup-kicker {
+        min-height: 42px;
+        padding: 0 16px;
+        font-size: 15px;
+        border-radius: 14px;
+    }
+
+    .signup-copy {
+        width: 62%;
+        margin-top: 28px;
+    }
+
+    .signup-copy h1 {
+        font-size: clamp(48px, 4.6vw, 72px);
+        line-height: .98;
+    }
+
+    .signup-copy p {
+        margin-top: 24px;
+        font-size: 17px;
+        line-height: 1.7;
+    }
+
+    .signup-robot {
+        right: 0;
+        bottom: -12px;
+        width: 58%;
+        max-width: 440px;
+    }
+
+    .signup-form-card {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        padding: 24px 28px 28px;
+        border-radius: 20px;
+    }
+
+    .signup-field {
+        min-height: 78px;
+        margin-bottom: 14px;
+        padding: 10px 16px;
+        grid-template-columns: 40px 1fr auto;
+        border-radius: 14px;
+    }
+
+    .signup-field-icon {
+        font-size: 24px;
+    }
+
+    .signup-field label {
+        font-size: 14px;
+    }
+
+    .signup-field input {
+        font-size: 17px;
+    }
+
+    .password-toggle {
+        font-size: 20px;
+    }
+
+    .terms-row {
+        margin: 18px 3px 20px;
+    }
+
+    .terms-text {
+        font-size: 13px;
+    }
+
+    .create-account-btn {
+        min-height: 64px;
+        font-size: 18px;
+        border-radius: 13px;
+    }
+
+    .social-separator {
+        margin: 24px 0 16px;
+        font-size: 13px;
+    }
+
+    .social-buttons {
+        gap: 14px;
+    }
+
+    .social-btn {
+        min-height: 62px;
+        font-size: 16px;
+        border-radius: 13px;
+    }
+
+    .security-note {
+        margin-top: 28px;
+        font-size: 12px;
+    }
+
+    .security-note strong {
+        font-size: 13px;
+    }
+
+    .companion-card {
+        grid-column: 1;
+        grid-row: 3;
+        min-height: 245px;
+        margin-top: 26px;
+        padding: 58px 44% 32px 30px;
+        border-radius: 20px;
+    }
+
+    .companion-message-icon {
+        top: 22px;
+        left: 30px;
+        font-size: 30px;
+    }
+
+    .companion-card h2 {
+        font-size: 24px;
+        margin-bottom: 10px;
+    }
+
+    .companion-card p {
+        font-size: 14px;
+        line-height: 1.65;
+    }
+
+    .companion-signature {
+        margin-top: 20px;
+        padding: 11px 17px;
+        font-size: 17px;
+    }
+
+    .companion-robot {
+        width: 42%;
+        max-width: 260px;
+        right: 18px;
+    }
+}
