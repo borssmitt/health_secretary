@@ -1636,3 +1636,105 @@ body.landing-page .footer-links a:hover {
         transform: translate(-50%,-50%) rotate(330deg) translateY(-172px);
     }
 }
+
+/* Final robot/orbit proportions */
+@media (min-width: 561px) {
+
+    .hero-visual {
+        min-height: 620px;
+    }
+
+    .hero-orbit {
+        width: 540px;
+        height: 540px;
+        top: 20px;
+    }
+
+    .hero-robot {
+        width: min(390px, 76%);
+        max-height: 500px;
+
+        left: 50%;
+        bottom: 28px;
+
+        transform: translateX(-50%);
+    }
+
+    /* new common center for icons and dots */
+    .floating-icon,
+    .orbit-dot {
+        left: 50%;
+        top: 290px;
+    }
+
+    .icon-calendar {
+        transform:
+            translate(-50%, -50%)
+            rotate(0deg)
+            translateY(-270px);
+    }
+
+    .icon-dumbbell {
+        transform:
+            translate(-50%, -50%)
+            rotate(60deg)
+            translateY(-270px)
+            rotate(-60deg);
+    }
+
+    .icon-pills {
+        transform:
+            translate(-50%, -50%)
+            rotate(120deg)
+            translateY(-270px)
+            rotate(-120deg);
+    }
+
+    .icon-bell {
+        transform:
+            translate(-50%, -50%)
+            rotate(180deg)
+            translateY(-270px)
+            rotate(-180deg);
+    }
+
+    .icon-heart {
+        transform:
+            translate(-50%, -50%)
+            rotate(240deg)
+            translateY(-270px)
+            rotate(-240deg);
+    }
+
+    .icon-chart {
+        transform:
+            translate(-50%, -50%)
+            rotate(300deg)
+            translateY(-270px)
+            rotate(-300deg);
+    }
+
+    .dot-1 {
+        transform: translate(-50%,-50%) rotate(30deg) translateY(-270px);
+    }
+
+    .dot-2 {
+        transform: translate(-50%,-50%) rotate(90deg) translateY(-270px);
+    }
+
+    .dot-3 {
+        transform: translate(-50%,-50%) rotate(150deg) translateY(-270px);
+    }
+
+    .dot-4 {
+        transform: translate(-50%,-50%) rotate(210deg) translateY(-270px);
+    }
+
+    .dot-5 {
+        transform: translate(-50%,-50%) rotate(270deg) translateY(-270px);
+    }
+
+    .dot-6 {
+        transform: translate(-50%,-50%) rotate(330deg) translateY(-270px);
+    }
+}
