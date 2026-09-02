@@ -1390,3 +1390,145 @@ body.landing-page .footer-links a:hover {
         top: 92px;
     }
 }
+
+/* =========================================================
+   HERO ORBIT — final alignment with dots
+   ========================================================= */
+
+.hero-orbit {
+    width: 480px;
+    height: 480px;
+    top: 28px;
+    border: 1px dashed rgba(112,230,79,.42);
+}
+
+.hero-orbit::after {
+    display: none;
+}
+
+.hero-orbit::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    pointer-events: none;
+
+    background:
+        radial-gradient(circle at 50% 0%,    #70e64f 0 4px, transparent 5px),
+        radial-gradient(circle at 93% 25%,   #70e64f 0 4px, transparent 5px),
+        radial-gradient(circle at 93% 75%,   #70e64f 0 4px, transparent 5px),
+        radial-gradient(circle at 50% 100%,  #70e64f 0 4px, transparent 5px),
+        radial-gradient(circle at 7% 75%,    #70e64f 0 4px, transparent 5px),
+        radial-gradient(circle at 7% 25%,    #70e64f 0 4px, transparent 5px);
+
+    filter: drop-shadow(0 0 7px rgba(112,230,79,.75));
+}
+
+/* 6 icons exactly around the same orbit */
+
+.floating-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.icon-calendar {
+    left: 50%;
+    top: 28px;
+}
+
+.icon-dumbbell {
+    left: calc(50% + 208px);
+    top: 148px;
+}
+
+.icon-pills {
+    left: calc(50% + 208px);
+    top: 388px;
+}
+
+.icon-bell {
+    left: 50%;
+    top: 508px;
+}
+
+.icon-heart {
+    left: calc(50% - 208px);
+    top: 388px;
+}
+
+.icon-chart {
+    left: calc(50% - 208px);
+    top: 148px;
+}
+
+/* robot stays centered inside orbit */
+
+.hero-robot {
+    width: min(500px, 94%);
+    max-height: 560px;
+    z-index: 3;
+}
+
+/* no text card near robot */
+
+.robot-note {
+    display: none !important;
+}
+
+
+/* Mobile */
+
+@media (max-width: 560px) {
+
+    .hero-orbit {
+        width: 340px;
+        height: 340px;
+        top: 18px;
+    }
+
+    .floating-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .floating-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .icon-calendar {
+        left: 50%;
+        top: 18px;
+    }
+
+    .icon-dumbbell {
+        left: calc(50% + 147px);
+        top: 103px;
+    }
+
+    .icon-pills {
+        left: calc(50% + 147px);
+        top: 273px;
+    }
+
+    .icon-bell {
+        left: 50%;
+        top: 358px;
+    }
+
+    .icon-heart {
+        left: calc(50% - 147px);
+        top: 273px;
+    }
+
+    .icon-chart {
+        left: calc(50% - 147px);
+        top: 103px;
+    }
+
+    .hero-robot {
+        width: min(360px, 100%);
+    }
+}
