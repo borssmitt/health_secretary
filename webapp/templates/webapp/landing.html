@@ -43,7 +43,7 @@
                         {% if user.is_authenticated %}
                             <a href="{% url 'dashboard' %}" class="hero-primary-btn">
                                 <span class="btn-icon">♙</span>
-                                Открыть Health Secretary
+                                Перейти в мой кабинет
                             </a>
                         {% else %}
                             <a href="{% url 'register' %}" class="hero-primary-btn">
@@ -360,7 +360,7 @@
 
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard' %}" class="hero-primary-btn final-btn">
-                        Открыть Health Secretary
+                        Перейти в мой кабинет
                     </a>
                 {% else %}
                     <a href="{% url 'register' %}" class="hero-primary-btn final-btn">
