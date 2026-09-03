@@ -38,20 +38,16 @@
 
         <div class="header-actions">
             {% if user.is_authenticated %}
-                <div class="account-menu">
-                    <button class="account-trigger" type="button" aria-expanded="false">
-                        <span class="account-avatar">{{ user.email|first|upper }}</span>
-                        <span class="account-email">{{ user.email }}</span>
-                        <span class="account-arrow">⌄</span>
-                    </button>
-
-                    <div class="account-dropdown">
-                        <a href="{% url 'dashboard' %}">Личный кабинет</a>
-                        <a href="{% url 'logout' %}" class="account-logout">Выйти</a>
-                    </div>
-                </div>
+                <a href="{% url 'dashboard' %}" class="btn btn-primary">
+                    Мой кабинет
+                </a>
+                <a href="{% url 'logout' %}" class="btn btn-outline">
+                    Выйти
+                </a>
             {% else %}
-                <a href="{% url 'login' %}" class="btn btn-outline">Войти</a>
+                <a href="{% url 'login' %}" class="btn btn-outline">
+                    Войти
+                </a>
             {% endif %}
         </div>
     </header>
