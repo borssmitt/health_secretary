@@ -1,253 +1,275 @@
 {% extends "webapp/base.html" %}
-{% block title %}Личный кабинет — Health Secretary{% endblock %}
+{% load static %}
+
+{% block title %}Мой прогресс — Health Secretary{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'webapp/css/dashboard.css' %}">
+{% endblock %}
 
 {% block content %}
-<section class="dashboard-layout">
+<section class="progress-dashboard">
 
-  <div class="dashboard-head">
-    <div>
-      <p class="eyebrow">PERSONAL HEALTH OS</p>
-      <h1>Ваш <span style="color:var(--green)">кабинет.</span></h1>
-      <p>{{ user.email }}</p>
-    </div>
-
-    {% if telegram_profile %}
-      <span class="status-badge">● Telegram подключён</span>
-    {% else %}
-      <span class="status-badge">○ Ожидается подключение Telegram</span>
-    {% endif %}
-  </div>
-
-  {% if telegram_profile %}
-
-    <div class="dashboard-stats">
-      <article class="stat-card">
-        <span>Активные лекарства</span>
-        <strong>{{ medications_count }}</strong>
-        <small>в расписании</small>
-      </article>
-
-      <article class="stat-card">
-        <span>Записей в истории</span>
-        <strong>{{ telegram_profile.entries.count }}</strong>
-        <small>синхронизировано</small>
-      </article>
-
-      <article class="stat-card">
-        <span>Шаги сегодня</span>
-        <strong>
-          {% if activity and activity.steps %}
-            {{ activity.steps }}
-          {% else %}
-            —
-          {% endif %}
-        </strong>
-        <small>Health Connect</small>
-      </article>
-
-      <article class="stat-card">
-        <span>Дистанция</span>
-        <strong>
-          {% if activity and activity.distance_km %}
-            {{ activity.distance_km }} км
-          {% else %}
-            —
-          {% endif %}
-        </strong>
-        <small>за последний день</small>
-      </article>
-    </div>
-
-    <div class="dashboard-columns">
-
-      <div class="dashboard-panel">
-        <h2>Последние записи</h2>
-
-        {% if recent_entries %}
-          <div class="entry-list">
-
-            {% for entry in recent_entries %}
-              <article class="entry-item">
-
-                <span class="entry-icon">
-                  {% if entry.category == "medicine" %}
-                    💊
-                  {% elif entry.category == "nutrition" %}
-                    🍽
-                  {% elif entry.category == "exercise" %}
-                    🏃
-                  {% elif entry.category == "pressure" %}
-                    ❤️
-                  {% elif entry.category == "weight" %}
-                    ⚖️
-                  {% elif entry.category == "mood" %}
-                    😊
-                  {% else %}
-                    ◌
-                  {% endif %}
-                </span>
-
-                <p>{{ entry.text|truncatechars:120 }}</p>
-
-                <time>
-                  {{ entry.created_at|date:"d.m H:i" }}
-                </time>
-
-              </article>
-            {% endfor %}
-
-          </div>
-
-        {% else %}
-
-          <p class="entry-empty">
-            Пока нет записей. Откройте Telegram-бота и отправьте первое
-            текстовое или голосовое сообщение.
-          </p>
-
-        {% endif %}
-      </div>
-
-
-      <div class="dashboard-panel">
-
-        <p class="eyebrow">СИНХРОНИЗАЦИЯ</p>
-        <h2>Health Connect</h2>
-
-        <p class="entry-empty">
-          Подключите Android-приложение Health Secretary Sync,
-          чтобы передавать шаги и показатели активности.
-        </p>
-
-        {% if android_link %}
-
-          <div class="android-connect-block">
-
-            <a href="{{ android_link }}"
-               class="btn btn-primary btn-large">
-              📱 Подключить Android
-            </a>
-
-            {% if android_qr_data_uri %}
-              <div class="qr-block">
-
-                <p class="qr-caption">
-                  Откройте камеру телефона и отсканируйте QR-код
-                </p>
-
-                <img
-                  src="{{ android_qr_data_uri }}"
-                  alt="QR-код подключения Android"
-                  class="qr-image">
-
-              </div>
-            {% endif %}
-
-            <p class="qr-hint">
-              Ссылка персональная. Не передавайте её другим людям.
-            </p>
-
-          </div>
-
-        {% endif %}
-
-      </div>
-
-    </div>
-
-
-  {% else %}
-
-    <div class="dashboard-columns">
-
-      <div class="dashboard-panel">
-
-        <p class="eyebrow">ШАГ 2 ИЗ 2</p>
-        <h2>Подключите Telegram</h2>
-
-        <p class="entry-empty">
-          Один клик свяжет ваш веб-аккаунт с ботом.
-          После этого вся работа с дневником может происходить
-          прямо в Telegram.
-        </p>
-
-        {% if bot_username_configured %}
-
-          <div style="margin-top:22px">
-            <a href="{{ link_url }}"
-               class="btn btn-primary btn-large"
-               target="_blank"
-               rel="noopener">
-              Открыть в Telegram ↗
-            </a>
-          </div>
-
-          {% if qr_data_uri %}
-
-            <div class="qr-block">
-
-              <div class="qr-divider">
-                <span>или</span>
-              </div>
-
-              <p class="qr-caption">
-                Сканируйте QR-код телефоном
-              </p>
-
-              <img
-                src="{{ qr_data_uri }}"
-                alt="QR-код для подключения Telegram"
-                class="qr-image">
-
-              <p class="qr-hint">
-                Персональная ссылка одноразовая.
-              </p>
-
-            </div>
-
-          {% endif %}
-
-        {% else %}
-
-          <div class="alert alert-error" style="margin-top:20px">
-            Для подключения нужно указать
-            TELEGRAM_BOT_USERNAME в файле .env.
-          </div>
-
-        {% endif %}
-
-      </div>
-
-
-      <div class="dashboard-panel">
-
-        <p class="eyebrow">ПОСЛЕ ПОДКЛЮЧЕНИЯ</p>
-        <h2>Что будет дальше</h2>
-
-        <div class="entry-list">
-
-          <div class="entry-item">
-            <span class="entry-icon">🎙</span>
-            <p>Голосовые сообщения преобразуются в текст.</p>
-          </div>
-
-          <div class="entry-item">
-            <span class="entry-icon">◌</span>
-            <p>Записи распределяются по категориям дневника.</p>
-          </div>
-
-          <div class="entry-item">
-            <span class="entry-icon">⌁</span>
-            <p>В кабинете появляются история и показатели активности.</p>
-          </div>
-
+    <!-- HEADER -->
+    <div class="progress-hero">
+        <div class="progress-title">
+            <span class="progress-kicker">МОЙ HEALTH SECRETARY</span>
+            <h1>Мой прогресс</h1>
+            <p>Ваши результаты и динамика</p>
         </div>
 
-      </div>
+        <img
+            src="{% static 'webapp/images/robot-secretary.png' %}"
+            alt="Health Secretary"
+            class="progress-robot"
+        >
+    </div>
+
+
+    <!-- PERIOD -->
+    <div class="progress-periods">
+        <button class="period-btn">Сегодня</button>
+        <button class="period-btn active">7 дней</button>
+        <button class="period-btn">30 дней</button>
+        <button class="period-btn">Год</button>
+        <button class="period-btn period-calendar" aria-label="Выбрать период">
+            📅
+        </button>
+    </div>
+
+    <div class="progress-date">
+        <div>
+            <strong>Последние 7 дней</strong>
+            <span>Данные за доступный период</span>
+        </div>
+
+        <button class="change-period">
+            Изменить период
+        </button>
+    </div>
+
+
+    <!-- SUMMARY -->
+    <article class="progress-summary">
+
+        <div class="progress-ring">
+            <div class="progress-ring-inner">
+                <strong>78%</strong>
+                <span>индекс<br>прогресса</span>
+            </div>
+        </div>
+
+        <div class="progress-summary-content">
+            <h2>Хорошая неделя! 🌟</h2>
+            <p>
+                Вы двигаетесь в верном направлении.
+                Продолжайте в том же духе!
+            </p>
+
+            <div class="summary-metrics">
+
+                <div class="summary-metric">
+                    <span class="metric-icon">🚶</span>
+                    <div>
+                        <strong>7 245</strong>
+                        <small>шагов в среднем</small>
+                        <em>↑ 12%</em>
+                    </div>
+                </div>
+
+                <div class="summary-metric">
+                    <span class="metric-icon">🌙</span>
+                    <div>
+                        <strong>7 ч 32 м</strong>
+                        <small>сон в среднем</small>
+                        <em>↑ 35 мин</em>
+                    </div>
+                </div>
+
+                <div class="summary-metric">
+                    <span class="metric-icon">🔥</span>
+                    <div>
+                        <strong>2 156</strong>
+                        <small>ккал в среднем</small>
+                        <em>↑ 8%</em>
+                    </div>
+                </div>
+
+                <div class="summary-metric">
+                    <span class="metric-icon">😊</span>
+                    <div>
+                        <strong>4.2/5</strong>
+                        <small>самочувствие</small>
+                        <em>↑ 0.6</em>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </article>
+
+
+    <!-- CHART CARDS -->
+    <div class="progress-grid">
+
+        <article class="progress-card">
+            <header>
+                <div>
+                    <span class="card-icon">👟</span>
+                    <h2>Активность</h2>
+                </div>
+                <span>›</span>
+            </header>
+
+            <p>Шаги в день (в среднем)</p>
+
+            <div class="card-value">
+                <strong>7 245</strong>
+                <span>↑ 12%</span>
+            </div>
+
+            <small>цель: 10 000</small>
+
+            <div class="steps-chart">
+                <div class="chart-bar" style="--value:62%">
+                    <span>Пн</span>
+                </div>
+                <div class="chart-bar" style="--value:78%">
+                    <span>Вт</span>
+                </div>
+                <div class="chart-bar" style="--value:52%">
+                    <span>Ср</span>
+                </div>
+                <div class="chart-bar" style="--value:88%">
+                    <span>Чт</span>
+                </div>
+                <div class="chart-bar" style="--value:72%">
+                    <span>Пт</span>
+                </div>
+                <div class="chart-bar" style="--value:96%">
+                    <span>Сб</span>
+                </div>
+                <div class="chart-bar" style="--value:81%">
+                    <span>Вс</span>
+                </div>
+            </div>
+        </article>
+
+
+        <article class="progress-card">
+            <header>
+                <div>
+                    <span class="card-icon">🌙</span>
+                    <h2>Сон</h2>
+                </div>
+                <span>›</span>
+            </header>
+
+            <p>Длительность сна (в среднем)</p>
+
+            <div class="card-value">
+                <strong>7 ч 32 м</strong>
+                <span>↑ 35 мин</span>
+            </div>
+
+            <small>цель: 7–9 ч</small>
+
+            <div class="sleep-chart">
+                <div style="--value:72%"></div>
+                <div style="--value:82%"></div>
+                <div style="--value:68%"></div>
+                <div style="--value:88%"></div>
+                <div style="--value:76%"></div>
+                <div style="--value:91%"></div>
+                <div style="--value:84%"></div>
+            </div>
+
+            <div class="chart-days">
+                <span>Пн</span><span>Вт</span><span>Ср</span>
+                <span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+            </div>
+        </article>
+
+
+        <article class="progress-card">
+            <header>
+                <div>
+                    <span class="card-icon">🔥</span>
+                    <h2>Активность и энергия</h2>
+                </div>
+                <span>›</span>
+            </header>
+
+            <p>Средняя активность за период</p>
+
+            <div class="card-value">
+                <strong>42 мин</strong>
+                <span>↑ 8%</span>
+            </div>
+
+            <small>активного времени в день</small>
+
+            <div class="mini-progress">
+                <span style="width:74%"></span>
+            </div>
+        </article>
+
+
+        <article class="progress-card">
+            <header>
+                <div>
+                    <span class="card-icon">😊</span>
+                    <h2>Самочувствие</h2>
+                </div>
+                <span>›</span>
+            </header>
+
+            <p>Средняя оценка</p>
+
+            <div class="card-value">
+                <strong>4.2 / 5</strong>
+                <span>↑ 0.6</span>
+            </div>
+
+            <small>по вашим записям</small>
+
+            <div class="wellbeing-scale">
+                <span>😕</span>
+                <span>😐</span>
+                <span>🙂</span>
+                <span class="selected">😊</span>
+                <span>🤩</span>
+            </div>
+        </article>
 
     </div>
 
-  {% endif %}
+
+    <!-- SECRETARY -->
+    <article class="secretary-insight">
+
+        <img
+            src="{% static 'webapp/images/robot-secretary-pointing.png' %}"
+            alt=""
+        >
+
+        <div>
+            <span class="progress-kicker">ВАШ HEALTH SECRETARY</span>
+
+            <h2>Что я заметил</h2>
+
+            <p>
+                На этой неделе вы стали активнее и немного улучшили режим сна.
+                Особенно хороший результат — в выходные.
+            </p>
+
+            <p>
+                Продолжайте двигаться к цели постепенно. Я буду следить
+                за динамикой и помогу заметить изменения.
+            </p>
+        </div>
+
+    </article>
 
 </section>
 {% endblock %}
