@@ -1,9 +1,260 @@
-{% extends "webapp/base.html" %}
+{% load static %}
 
-{% block title %}Health Secretary{% endblock %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Secretary — Всё готово</title>
 
-{% block content %}
-<section class="page-section">
-    <h1>Onboarding</h1>
-</section>
-{% endblock %}
+    <link rel="stylesheet" href="{% static 'webapp/css/onboarding.css' %}">
+</head>
+
+<body class="complete-page">
+
+<div class="complete-shell">
+
+    <header class="complete-top">
+
+        <a href="{% url 'onboarding_phone' %}"
+           class="complete-back"
+           aria-label="Назад">
+            ‹
+        </a>
+
+        <div class="complete-progress">
+
+            <div class="complete-progress-step completed">
+                <span class="complete-progress-number">✓</span>
+                <span>Аккаунт</span>
+            </div>
+
+            <div class="complete-progress-step completed">
+                <span class="complete-progress-number">✓</span>
+                <span>О вас</span>
+            </div>
+
+            <div class="complete-progress-step active">
+                <span class="complete-progress-number">3</span>
+                <span>Готово</span>
+            </div>
+
+        </div>
+
+        <div class="complete-top-spacer"></div>
+
+    </header>
+
+
+    <main class="complete-main">
+
+        <section class="complete-intro">
+
+            <div class="complete-intro-copy">
+
+                <span class="complete-kicker">
+                    ✨ Последний шаг
+                </span>
+
+                <h1>
+                    Отлично! 🎉
+                    <span>Всё готово</span>
+                </h1>
+
+                <p>
+                    Теперь я готов помогать вам каждый день.
+                    Telegram и телефон позволят мне всегда быть рядом.
+                </p>
+
+            </div>
+
+            <div class="complete-robot-wrap">
+
+                <span class="complete-spark complete-spark-1">✦</span>
+                <span class="complete-spark complete-spark-2">✦</span>
+
+                <span class="complete-heart-bubble">♡</span>
+
+                <img
+                    src="{% static 'webapp/images/robot-secretary.png' %}"
+                    alt="Health Secretary"
+                    class="complete-robot">
+
+            </div>
+
+        </section>
+
+
+        <section class="complete-security">
+
+            <span class="complete-security-icon">🔒</span>
+
+            <div>
+                <strong>Ваши данные под надёжной защитой</strong>
+                <span>Вы сами решаете, чем делиться и какие функции использовать.</span>
+            </div>
+
+        </section>
+
+
+        <div class="complete-section-title">
+            <span></span>
+            <h2>Оставайтесь со мной на связи</h2>
+            <span></span>
+        </div>
+
+
+        <section class="complete-connect-grid">
+
+            <article class="complete-connect-card recommended">
+
+                <div class="complete-connect-head">
+
+                    <div class="complete-connect-icon telegram">
+                        ➤
+                    </div>
+
+                    <div>
+                        <h3>Telegram</h3>
+                        <span class="complete-recommend">Рекомендуем</span>
+                    </div>
+
+                </div>
+
+                <p class="complete-connect-text">
+                    Быстрые записи, напоминания и общение
+                    с вашим Health Secretary всегда под рукой.
+                </p>
+
+                <div class="complete-feature-list">
+
+                    <div>🔔 <span>Получайте напоминания</span></div>
+                    <div>🎙 <span>Отправляйте голосовые записи</span></div>
+                    <div>💬 <span>Общайтесь со своим секретарём</span></div>
+                    <div>📊 <span>Получайте краткие итоги и подсказки</span></div>
+
+                </div>
+
+                <a href="{% url 'onboarding_telegram' %}"
+                   class="complete-primary-btn">
+                    ➤ Подключить Telegram
+                </a>
+
+            </article>
+
+
+            <article class="complete-connect-card">
+
+                <div class="complete-connect-head">
+
+                    <div class="complete-connect-icon phone">
+                        ◫
+                    </div>
+
+                    <div>
+                        <h3>Синхронизация с телефоном</h3>
+                        <span class="complete-secondary-badge">Можно позже</span>
+                    </div>
+
+                </div>
+
+                <p class="complete-connect-text">
+                    Телефон сможет автоматически передавать данные,
+                    чтобы вам не приходилось записывать всё вручную.
+                </p>
+
+                <div class="complete-feature-list">
+
+                    <div>👟 <span>Шаги и активность</span></div>
+                    <div>🌙 <span>Сон и восстановление</span></div>
+                    <div>♡ <span>Пульс и показатели здоровья</span></div>
+                    <div>⚖ <span>Вес и другие данные</span></div>
+
+                </div>
+
+                <a href="{% url 'onboarding_phone' %}"
+                   class="complete-secondary-btn">
+                    Синхронизировать телефон
+                </a>
+
+            </article>
+
+        </section>
+
+
+        <section class="complete-start">
+
+            <div class="complete-section-title">
+                <span></span>
+                <div>
+                    <h2>Ну что, с чего начнём?</h2>
+                    <p>Выберите, что сейчас для вас важно.</p>
+                </div>
+                <span></span>
+            </div>
+
+            <div class="complete-start-grid">
+
+                <button type="button" class="complete-start-card">
+                    <span>🏃</span>
+                    <strong>Активность и тренировки</strong>
+                </button>
+
+                <button type="button" class="complete-start-card">
+                    <span>🥗</span>
+                    <strong>Питание и режим</strong>
+                </button>
+
+                <button type="button" class="complete-start-card">
+                    <span>🌙</span>
+                    <strong>Сон и восстановление</strong>
+                </button>
+
+                <button type="button" class="complete-start-card">
+                    <span>🙂</span>
+                    <strong>Самочувствие</strong>
+                </button>
+
+                <button type="button" class="complete-start-card">
+                    <span>♡</span>
+                    <strong>Показатели здоровья</strong>
+                </button>
+
+                <button type="button" class="complete-start-card">
+                    <span>◎</span>
+                    <strong>Цели и привычки</strong>
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <section class="complete-bottom-message">
+
+            <img
+                src="{% static 'webapp/images/robot-secretary-pointing.png' %}"
+                alt=""
+                class="complete-bottom-robot">
+
+            <div class="complete-bottom-copy">
+                <strong>Я готов.</strong>
+                <span>
+                    Выберите первое направление — и начнём с него. 💚
+                </span>
+            </div>
+
+        </section>
+
+
+        <a href="{% url 'dashboard' %}"
+           class="complete-finish-btn">
+            Начать пользоваться Health Secretary →
+        </a>
+
+    </main>
+
+</div>
+
+</body>
+</html>
