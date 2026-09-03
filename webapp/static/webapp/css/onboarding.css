@@ -919,3 +919,957 @@ input {
         pointer-events: none;
     }
 }
+
+
+/* ==========================================================
+   ONBOARDING — STEP 2 / ABOUT
+   ========================================================== */
+
+.about-page {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(18, 94, 40, .14), transparent 32%),
+        #000b07;
+    color: #f3f5f3;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.about-shell {
+    width: min(100%, 860px);
+    margin: 0 auto;
+    padding: 24px 24px 40px;
+}
+
+
+/* ---------- top ---------- */
+
+.about-top {
+    display: grid;
+    grid-template-columns: 56px 1fr 56px;
+    align-items: start;
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.about-back {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(99, 225, 78, .38);
+    border-radius: 50%;
+    color: #79e966;
+    text-decoration: none;
+    font-size: 42px;
+    line-height: 1;
+}
+
+.about-progress {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.about-progress::before {
+    content: "";
+    position: absolute;
+    left: 17%;
+    right: 17%;
+    top: 25px;
+    border-top: 2px dashed rgba(91, 199, 69, .34);
+}
+
+.about-progress-step {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    color: #aaa;
+    font-size: 16px;
+}
+
+.about-progress-number {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 50%;
+    background: #07110d;
+    font-size: 20px;
+}
+
+.about-progress-step.completed .about-progress-number {
+    color: #76e363;
+    border-color: rgba(89, 210, 71, .48);
+}
+
+.about-progress-step.active {
+    color: #fff;
+}
+
+.about-progress-step.active .about-progress-number {
+    border-color: #6cdd58;
+    background: linear-gradient(135deg, #61ca4e, #378d34);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(86, 211, 72, .27);
+}
+
+
+/* ---------- intro ---------- */
+
+.about-intro {
+    position: relative;
+    min-height: 350px;
+}
+
+.about-intro-copy {
+    position: relative;
+    z-index: 3;
+    width: 58%;
+    padding-top: 30px;
+}
+
+.about-kicker {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 17px;
+    border: 1px solid rgba(95, 219, 74, .3);
+    border-radius: 16px;
+    background: rgba(24, 77, 33, .18);
+    color: #7ade62;
+    font-size: 17px;
+}
+
+.about-intro h1 {
+    margin: 30px 0 0;
+    font-size: 40px;
+    line-height: 1.08;
+    letter-spacing: -.035em;
+}
+
+.about-intro h1 span {
+    display: block;
+    margin-top: 4px;
+    color: #62cb4e;
+}
+
+.about-intro p {
+    max-width: 440px;
+    margin: 20px 0 0;
+    color: #bcc1bd;
+    font-size: 18px;
+    line-height: 1.55;
+}
+
+.about-intro-visual {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 48%;
+    height: 100%;
+}
+
+.about-main-robot {
+    position: absolute;
+    right: 0;
+    bottom: -6px;
+    width: 100%;
+    max-width: 370px;
+    filter: drop-shadow(0 28px 35px rgba(0,0,0,.42));
+}
+
+.about-heart-bubble {
+    position: absolute;
+    right: 0;
+    top: 68px;
+    width: 66px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(96, 215, 77, .38);
+    border-radius: 14px;
+    color: #72dc5c;
+    font-size: 33px;
+    background: rgba(4, 28, 16, .82);
+    transform: rotate(5deg);
+}
+
+.about-spark {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #69f24c;
+    box-shadow: 0 0 8px #69f24c;
+}
+
+.spark-1 { left: 8%; top: 110px; }
+.spark-2 { left: 18%; top: 85px; }
+.spark-3 { right: 5%; top: 190px; }
+
+
+/* ---------- common cards ---------- */
+
+.about-form {
+    display: grid;
+    gap: 18px;
+}
+
+.about-card,
+.about-panel {
+    border: 1px solid rgba(93, 156, 112, .24);
+    background:
+        linear-gradient(180deg, rgba(2, 25, 16, .94), rgba(1, 17, 11, .97));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.015);
+}
+
+.about-card {
+    min-height: 100px;
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 28px;
+    border-radius: 20px;
+}
+
+.about-card-icon {
+    color: #70da59;
+}
+
+.about-card-icon svg,
+.about-field-end svg {
+    width: 36px;
+    height: 36px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.about-field-content {
+    display: grid;
+    gap: 8px;
+}
+
+.about-field-label {
+    color: #71dc5a;
+    font-size: 18px;
+}
+
+.about-field-content input {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #f4f6f4;
+    font: inherit;
+    font-size: 24px;
+}
+
+.about-field-content input::placeholder {
+    color: #a6aba7;
+}
+
+.about-field-end {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    color: #a8aaa8;
+    font-size: 34px;
+}
+
+.about-field-end svg {
+    width: 27px;
+    height: 27px;
+}
+
+.about-measurements {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.about-measure-card {
+    grid-template-columns: 52px 1fr auto;
+}
+
+.about-value-row {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+}
+
+.about-value-row input {
+    width: 95px;
+}
+
+.about-unit {
+    padding-bottom: 4px;
+    color: #babeba;
+    font-size: 17px;
+}
+
+.about-chevron {
+    color: #aaa;
+    font-size: 26px;
+}
+
+.about-panel {
+    padding: 24px;
+    border-radius: 20px;
+}
+
+.about-section-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: #72de5a;
+    font-size: 18px;
+}
+
+.about-section-icon {
+    font-size: 29px;
+}
+
+.about-section-title small {
+    color: #8f9590;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+.about-info {
+    width: 23px;
+    height: 23px;
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    border: 1px solid #929892;
+    border-radius: 50%;
+    color: #aaa;
+    font-size: 13px;
+}
+
+
+/* ---------- activity ---------- */
+
+.activity-options {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.activity-option input,
+.priority-option input,
+.reminder-options input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.activity-box {
+    min-height: 118px;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid rgba(92, 142, 103, .28);
+    border-radius: 16px;
+    color: #d4d6d4;
+    text-align: center;
+    cursor: pointer;
+}
+
+.activity-icon {
+    font-size: 34px;
+}
+
+.activity-option input:checked + .activity-box {
+    border-color: #70e852;
+    background: rgba(72, 173, 54, .11);
+    box-shadow:
+        inset 0 0 24px rgba(73, 194, 62, .08),
+        0 0 16px rgba(73, 194, 62, .06);
+}
+
+
+/* ---------- priorities ---------- */
+
+.priority-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px 18px;
+    margin-top: 24px;
+}
+
+.priority-box {
+    min-height: 68px;
+    display: grid;
+    grid-template-columns: 34px 1fr 24px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid rgba(91, 142, 104, .28);
+    border-radius: 15px;
+    cursor: pointer;
+}
+
+.priority-icon {
+    color: #69d74f;
+    font-size: 25px;
+}
+
+.priority-text {
+    font-size: 17px;
+}
+
+.priority-check {
+    width: 24px;
+    height: 24px;
+    display: none;
+    place-items: center;
+    border-radius: 50%;
+    background: #6ada50;
+    color: #05200a;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.priority-option input:checked + .priority-box {
+    border-color: #68df51;
+    background: rgba(55, 154, 45, .12);
+}
+
+.priority-option input:checked + .priority-box .priority-check {
+    display: grid;
+}
+
+
+/* ---------- reminders ---------- */
+
+.reminders-title small {
+    display: block;
+    margin-top: 5px;
+}
+
+.reminder-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 20px;
+    border: 1px solid rgba(91, 142, 104, .28);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.reminder-options label {
+    cursor: pointer;
+}
+
+.reminder-options label span {
+    min-height: 58px;
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    border-right: 1px solid rgba(91, 142, 104, .22);
+    color: #e2e4e2;
+    font-size: 17px;
+}
+
+.reminder-options label:last-child span {
+    border-right: 0;
+}
+
+.reminder-options input:checked + span {
+    background: linear-gradient(180deg, #54ae42, #317e31);
+    color: #fff;
+}
+
+
+/* ---------- secretary ---------- */
+
+.about-secretary-message {
+    position: relative;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    padding-left: 160px;
+}
+
+.about-message-robot {
+    position: absolute;
+    left: 14px;
+    bottom: -4px;
+    width: 150px;
+    max-height: 150px;
+    object-fit: contain;
+}
+
+.about-message-bubble {
+    width: min(100%, 520px);
+    padding: 24px 30px;
+    border: 1px solid rgba(91, 142, 104, .25);
+    border-radius: 22px;
+    background: rgba(3, 24, 16, .91);
+    color: #dfe2df;
+    font-size: 17px;
+    line-height: 1.55;
+}
+
+.about-message-bubble strong {
+    color: #fff;
+}
+
+
+/* ---------- continue ---------- */
+
+.about-continue-btn {
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #59b947, #358632);
+    color: #fff;
+    text-decoration: none;
+    font-size: 24px;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(44, 145, 44, .16);
+}
+
+.about-continue-btn:hover {
+    filter: brightness(1.06);
+}
+
+.about-continue-arrow {
+    font-size: 34px;
+    font-weight: 400;
+}
+
+.about-security {
+    padding: 4px 0 0;
+    color: #a1a6a2;
+    text-align: center;
+    font-size: 16px;
+}
+
+
+/* ==========================================================
+   STEP 2 — MOBILE
+   ========================================================== */
+
+@media (max-width: 700px) {
+
+    .about-shell {
+        width: 100%;
+        padding: 18px 16px 32px;
+    }
+
+    .about-top {
+        grid-template-columns: 46px 1fr 46px;
+        gap: 7px;
+        margin-bottom: 22px;
+    }
+
+    .about-back {
+        width: 42px;
+        height: 42px;
+        font-size: 34px;
+    }
+
+    .about-progress::before {
+        top: 20px;
+    }
+
+    .about-progress-number {
+        width: 41px;
+        height: 41px;
+        font-size: 16px;
+    }
+
+    .about-progress-step {
+        gap: 6px;
+        font-size: 12px;
+    }
+
+
+    /* Intro is intentionally compact on mobile */
+    .about-intro {
+        min-height: 285px;
+    }
+
+    .about-intro-copy {
+        width: 57%;
+        padding-top: 20px;
+    }
+
+    .about-kicker {
+        min-height: 34px;
+        padding: 0 12px;
+        border-radius: 12px;
+        font-size: 12px;
+    }
+
+    .about-intro h1 {
+        margin-top: 22px;
+        font-size: 28px;
+        line-height: 1.06;
+    }
+
+    .about-intro p {
+        margin-top: 14px;
+        font-size: 14px;
+        line-height: 1.55;
+    }
+
+    .about-intro-visual {
+        width: 54%;
+    }
+
+    .about-main-robot {
+        right: -20px;
+        bottom: 0;
+        width: 112%;
+        max-width: 260px;
+    }
+
+    .about-heart-bubble {
+        width: 49px;
+        height: 44px;
+        top: 40px;
+        right: -2px;
+        font-size: 24px;
+    }
+
+
+    .about-form {
+        gap: 12px;
+    }
+
+    .about-card {
+        min-height: 82px;
+        grid-template-columns: 42px 1fr auto;
+        gap: 10px;
+        padding: 13px 16px;
+        border-radius: 16px;
+    }
+
+    .about-card-icon svg {
+        width: 29px;
+        height: 29px;
+    }
+
+    .about-field-label {
+        font-size: 14px;
+    }
+
+    .about-field-content {
+        gap: 5px;
+    }
+
+    .about-field-content input {
+        font-size: 19px;
+    }
+
+    .about-field-end {
+        gap: 8px;
+        font-size: 25px;
+    }
+
+    .about-field-end svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .about-measurements {
+        gap: 10px;
+    }
+
+    .about-measure-card {
+        grid-template-columns: 35px 1fr auto;
+        padding-left: 13px;
+        padding-right: 13px;
+    }
+
+    .about-value-row input {
+        width: 58px;
+    }
+
+    .about-unit {
+        font-size: 12px;
+    }
+
+    .about-panel {
+        padding: 16px 14px;
+        border-radius: 16px;
+    }
+
+    .about-section-title {
+        gap: 9px;
+        font-size: 14px;
+    }
+
+    .about-section-icon {
+        font-size: 22px;
+    }
+
+    .about-section-title small {
+        font-size: 11px;
+    }
+
+
+    /* horizontal activity row like approved mobile reference */
+    .activity-options {
+        grid-template-columns: repeat(5, minmax(84px, 1fr));
+        gap: 8px;
+        margin-top: 16px;
+        overflow-x: auto;
+        padding-bottom: 3px;
+        scrollbar-width: none;
+    }
+
+    .activity-options::-webkit-scrollbar {
+        display: none;
+    }
+
+    .activity-box {
+        min-height: 96px;
+        gap: 8px;
+        border-radius: 13px;
+        font-size: 12px;
+    }
+
+    .activity-icon {
+        font-size: 27px;
+    }
+
+
+    .priority-options {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+    }
+
+    .priority-box {
+        min-height: 59px;
+        grid-template-columns: 27px 1fr 20px;
+        gap: 7px;
+        padding: 8px 11px;
+        border-radius: 13px;
+    }
+
+    .priority-icon {
+        font-size: 20px;
+    }
+
+    .priority-text {
+        font-size: 13px;
+    }
+
+    .priority-check {
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+    }
+
+
+    .reminder-options label span {
+        min-height: 50px;
+        padding: 5px;
+        font-size: 12px;
+        text-align: center;
+    }
+
+
+    .about-secretary-message {
+        min-height: 96px;
+        padding-left: 105px;
+    }
+
+    .about-message-robot {
+        left: -3px;
+        width: 108px;
+        max-height: 110px;
+    }
+
+    .about-message-bubble {
+        padding: 16px;
+        border-radius: 17px;
+        font-size: 13px;
+    }
+
+    .about-continue-btn {
+        min-height: 64px;
+        border-radius: 14px;
+        font-size: 19px;
+    }
+
+    .about-continue-arrow {
+        font-size: 27px;
+    }
+
+    .about-security {
+        font-size: 12px;
+    }
+}
+
+
+/* Extra-small phones */
+@media (max-width: 390px) {
+
+    .about-intro {
+        min-height: 265px;
+    }
+
+    .about-intro h1 {
+        font-size: 25px;
+    }
+
+    .about-intro p {
+        font-size: 12px;
+    }
+
+    .about-main-robot {
+        right: -28px;
+        width: 118%;
+    }
+
+    .priority-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ==========================================================
+   STEP 2 — DESKTOP
+   ========================================================== */
+
+@media (min-width: 900px) {
+
+    .about-page {
+        padding: 24px 30px 50px;
+        background:
+            radial-gradient(circle at 25% 32%, rgba(16, 102, 40, .12), transparent 30%),
+            radial-gradient(circle at 82% 76%, rgba(16, 83, 35, .10), transparent 28%),
+            #000;
+    }
+
+    .about-shell {
+        width: min(1450px, 100%);
+        padding: 30px 48px 44px;
+        border: 1px solid rgba(92, 151, 105, .26);
+        border-radius: 26px;
+        background:
+            radial-gradient(circle at 31% 30%, rgba(22, 101, 41, .13), transparent 26%),
+            linear-gradient(180deg, #00100a 0%, #000b07 100%);
+    }
+
+    .about-top {
+        grid-template-columns: 190px 1fr 190px;
+        margin-bottom: 20px;
+    }
+
+    .about-back {
+        width: auto;
+        height: auto;
+        justify-self: start;
+        border: 0;
+        color: transparent;
+        font-size: 0;
+    }
+
+    .about-back::after {
+        content: "♡  Health Secretary";
+        color: #f2f4f2;
+        white-space: nowrap;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .about-progress {
+        width: min(470px, 100%);
+        justify-self: center;
+    }
+
+    .about-intro {
+        min-height: 440px;
+        margin-bottom: 10px;
+    }
+
+    .about-intro-copy {
+        width: 48%;
+        padding-top: 70px;
+    }
+
+    .about-intro h1 {
+        font-size: clamp(48px, 4vw, 66px);
+    }
+
+    .about-intro p {
+        font-size: 18px;
+    }
+
+    .about-intro-visual {
+        width: 48%;
+        right: 4%;
+    }
+
+    .about-main-robot {
+        left: 50%;
+        right: auto;
+        width: min(440px, 82%);
+        max-width: none;
+        transform: translateX(-50%);
+    }
+
+
+    /* Desktop form composition */
+    .about-form {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .about-birth-card {
+        grid-column: 1 / -1;
+    }
+
+    .about-measurements {
+        grid-column: 1 / -1;
+    }
+
+    .about-activity {
+        grid-column: 1 / -1;
+    }
+
+    .about-priorities {
+        grid-column: 1 / -1;
+    }
+
+    .about-reminders {
+        grid-column: 1 / -1;
+    }
+
+    .about-secretary-message {
+        grid-column: 1;
+    }
+
+    .about-continue-btn {
+        grid-column: 1 / -1;
+    }
+
+    .about-security {
+        grid-column: 1 / -1;
+    }
+
+    .activity-box {
+        min-height: 128px;
+    }
+}

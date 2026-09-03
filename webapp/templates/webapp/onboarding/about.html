@@ -1,9 +1,464 @@
-{% extends "webapp/base.html" %}
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>О вас — Health Secretary</title>
 
-{% block title %}Health Secretary{% endblock %}
+    <link rel="stylesheet" href="{% static 'webapp/css/onboarding.css' %}">
+</head>
 
-{% block content %}
-<section class="page-section">
-    <h1>Onboarding</h1>
-</section>
-{% endblock %}
+<body>
+
+<main class="about-page">
+
+    <div class="about-shell">
+
+        <!-- ==================================================
+             TOP / PROGRESS
+             ================================================== -->
+        <header class="about-top">
+
+            <a href="{% url 'register' %}"
+               class="about-back"
+               aria-label="Назад">
+                ‹
+            </a>
+
+            <div class="about-progress">
+
+                <div class="about-progress-step completed">
+                    <span class="about-progress-number">✓</span>
+                    <span>Аккаунт</span>
+                </div>
+
+                <div class="about-progress-step active">
+                    <span class="about-progress-number">2</span>
+                    <span>О вас</span>
+                </div>
+
+                <div class="about-progress-step">
+                    <span class="about-progress-number">3</span>
+                    <span>Готово</span>
+                </div>
+
+            </div>
+
+            <span class="about-top-spacer"></span>
+
+        </header>
+
+
+        <!-- ==================================================
+             INTRO
+             ================================================== -->
+        <section class="about-intro">
+
+            <div class="about-intro-copy">
+
+                <div class="about-kicker">
+                    ✨ Шаг 2 из 3
+                </div>
+
+                <h1>
+                    Расскажите немного
+                    <span>о себе 💚</span>
+                </h1>
+
+                <p>
+                    Это поможет мне лучше понять ваши цели
+                    и давать более точные рекомендации.
+                </p>
+
+            </div>
+
+            <div class="about-intro-visual">
+
+                <img
+                    src="{% static 'webapp/images/robot-secretary.png' %}"
+                    alt="Health Secretary"
+                    class="about-main-robot">
+
+                <span class="about-spark spark-1"></span>
+                <span class="about-spark spark-2"></span>
+                <span class="about-spark spark-3"></span>
+
+                <div class="about-heart-bubble" aria-hidden="true">
+                    ♡
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================================
+             FORM
+             ================================================== -->
+        <form class="about-form">
+
+            <!-- Birth date -->
+            <section class="about-card about-birth-card">
+
+                <div class="about-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="2"/>
+                        <path d="M7 3v4M17 3v4M3 9h18"/>
+                    </svg>
+                </div>
+
+                <label class="about-field-content">
+                    <span class="about-field-label">Дата рождения</span>
+
+                    <input
+                        type="text"
+                        name="birth_date"
+                        placeholder="ДД.ММ.ГГГГ"
+                        inputmode="numeric"
+                        autocomplete="bday">
+                </label>
+
+                <div class="about-field-end" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="5" width="18" height="16" rx="2"/>
+                        <path d="M7 3v4M17 3v4M3 9h18"/>
+                    </svg>
+                    <span>›</span>
+                </div>
+
+            </section>
+
+
+            <!-- Height / Weight -->
+            <div class="about-measurements">
+
+                <section class="about-card about-measure-card">
+
+                    <div class="about-card-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M8 21V8"/>
+                            <circle cx="8" cy="4" r="2"/>
+                            <path d="M4 11h8M4 14h8M15 3v18M15 5h3M15 9h2M15 13h3M15 17h2"/>
+                        </svg>
+                    </div>
+
+                    <label class="about-field-content">
+                        <span class="about-field-label">Рост</span>
+
+                        <span class="about-value-row">
+                            <input
+                                type="number"
+                                name="height"
+                                value="170"
+                                min="80"
+                                max="250"
+                                inputmode="numeric">
+
+                            <span class="about-unit">см</span>
+                        </span>
+                    </label>
+
+                    <span class="about-chevron">⌄</span>
+
+                </section>
+
+
+                <section class="about-card about-measure-card">
+
+                    <div class="about-card-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="4" y="6" width="16" height="15" rx="3"/>
+                            <path d="M8 6a4 4 0 0 1 8 0"/>
+                            <circle cx="12" cy="11" r="2"/>
+                            <path d="M12 11l2-2"/>
+                        </svg>
+                    </div>
+
+                    <label class="about-field-content">
+                        <span class="about-field-label">Вес</span>
+
+                        <span class="about-value-row">
+                            <input
+                                type="number"
+                                name="weight"
+                                value="70"
+                                min="25"
+                                max="350"
+                                inputmode="decimal">
+
+                            <span class="about-unit">кг</span>
+                        </span>
+                    </label>
+
+                    <span class="about-chevron">⌄</span>
+
+                </section>
+
+            </div>
+
+
+            <!-- Activity -->
+            <section class="about-panel about-activity">
+
+                <div class="about-section-title">
+                    <span class="about-section-icon">🏃</span>
+                    <span>Уровень активности</span>
+                    <span class="about-info">i</span>
+                </div>
+
+                <div class="activity-options">
+
+                    <label class="activity-option">
+                        <input type="radio" name="activity" value="low">
+                        <span class="activity-box">
+                            <span class="activity-icon">🛋</span>
+                            <span>Низкий</span>
+                        </span>
+                    </label>
+
+                    <label class="activity-option">
+                        <input
+                            type="radio"
+                            name="activity"
+                            value="moderate"
+                            checked>
+
+                        <span class="activity-box">
+                            <span class="activity-icon">🚶</span>
+                            <span>Умеренный</span>
+                        </span>
+                    </label>
+
+                    <label class="activity-option">
+                        <input type="radio" name="activity" value="active">
+
+                        <span class="activity-box">
+                            <span class="activity-icon">🏃</span>
+                            <span>Активный</span>
+                        </span>
+                    </label>
+
+                    <label class="activity-option">
+                        <input type="radio" name="activity" value="very_active">
+
+                        <span class="activity-box">
+                            <span class="activity-icon">🏋</span>
+                            <span>Очень<br>активный</span>
+                        </span>
+                    </label>
+
+                    <label class="activity-option">
+                        <input type="radio" name="activity" value="professional">
+
+                        <span class="activity-box">
+                            <span class="activity-icon">🏆</span>
+                            <span>Профессиональный</span>
+                        </span>
+                    </label>
+
+                </div>
+
+            </section>
+
+
+            <!-- Priorities -->
+            <section class="about-panel about-priorities">
+
+                <div class="about-section-title priorities-title">
+                    <span class="about-section-icon">◎</span>
+
+                    <span>
+                        Что для вас сейчас приоритетно?
+                        <small>(можно выбрать несколько)</small>
+                    </span>
+                </div>
+
+
+                <div class="priority-options">
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="lose_weight">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">🔥</span>
+                            <span class="priority-text">Похудеть</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="gain_mass">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">💪</span>
+                            <span class="priority-text">Набрать массу</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="energy">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">⚡</span>
+                            <span class="priority-text">Больше энергии</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="sleep">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">☾</span>
+                            <span class="priority-text">Сон и восстановление</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="stress">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">🍃</span>
+                            <span class="priority-text">Снизить стресс</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="heart">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">♥</span>
+                            <span class="priority-text">Здоровье сердца</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="habits">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">▣</span>
+                            <span class="priority-text">Выработать привычки</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="metrics">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">▥</span>
+                            <span class="priority-text">Контроль показателей</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+
+                    <label class="priority-option">
+                        <input type="checkbox" name="priorities" value="other">
+
+                        <span class="priority-box">
+                            <span class="priority-icon">•••</span>
+                            <span class="priority-text">Другое</span>
+                            <span class="priority-check">✓</span>
+                        </span>
+                    </label>
+
+                </div>
+
+            </section>
+
+
+            <!-- Reminder intensity -->
+            <section class="about-panel about-reminders">
+
+                <div class="about-section-title reminders-title">
+                    <span class="about-section-icon">♢</span>
+
+                    <span>
+                        Сколько напоминаний вам удобно получать?
+                        <small>Вы сможете изменить это позже.</small>
+                    </span>
+                </div>
+
+
+                <div class="reminder-options">
+
+                    <label>
+                        <input type="radio" name="reminders" value="minimum">
+                        <span>Минимум</span>
+                    </label>
+
+                    <label>
+                        <input
+                            type="radio"
+                            name="reminders"
+                            value="moderate"
+                            checked>
+                        <span>Умеренно</span>
+                    </label>
+
+                    <label>
+                        <input type="radio" name="reminders" value="enough">
+                        <span>Достаточно</span>
+                    </label>
+
+                    <label>
+                        <input type="radio" name="reminders" value="maximum">
+                        <span>Максимум</span>
+                    </label>
+
+                </div>
+
+            </section>
+
+
+            <!-- Secretary message -->
+            <section class="about-secretary-message">
+
+                <img
+                    src="{% static 'webapp/images/robot-secretary-pointing.png' %}"
+                    alt=""
+                    class="about-message-robot">
+
+                <div class="about-message-bubble">
+                    <strong>Отлично!</strong>
+                    Ещё один шаг —<br>
+                    и я буду готов помогать вам каждый день. 💚
+                </div>
+
+            </section>
+
+
+            <!-- Continue -->
+            <a
+                href="{% url 'onboarding_telegram' %}"
+                class="about-continue-btn">
+                <span>Продолжить</span>
+                <span class="about-continue-arrow">→</span>
+            </a>
+
+
+            <div class="about-security">
+                🔒 Ваши данные под надёжной защитой
+            </div>
+
+        </form>
+
+    </div>
+
+</main>
+
+</body>
+</html>
