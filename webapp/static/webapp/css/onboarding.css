@@ -1873,3 +1873,55 @@ input {
         min-height: 128px;
     }
 }
+
+
+/* ==========================================================
+   REGISTER DESKTOP — CLEAN ROBOT COMPOSITION
+   Remove orbit/icons and move robot away from text
+   ========================================================== */
+
+@media (min-width: 900px) {
+
+    /* Убираем все декоративные иконки вокруг робота */
+    .signup-hero .hero-orbit-icon {
+        display: none !important;
+    }
+
+    /* Убираем две большие окружности */
+    .signup-hero::before,
+    .signup-hero::after {
+        display: none !important;
+        content: none !important;
+    }
+
+    /*
+       Робот больше не центрируется относительно всей левой колонки.
+       Ставим его в правую нижнюю часть hero.
+    */
+    .signup-robot {
+        left: auto !important;
+        right: 0 !important;
+        bottom: 10px !important;
+
+        width: 54% !important;
+        max-width: 410px !important;
+
+        transform: none !important;
+        z-index: 3;
+    }
+
+    /*
+       Тексту оставляем собственную область слева,
+       чтобы он физически не пересекался с роботом.
+    */
+    .signup-copy {
+        width: 58% !important;
+        max-width: 500px !important;
+        position: relative;
+        z-index: 5;
+    }
+
+    .signup-copy p {
+        max-width: 430px !important;
+    }
+}
