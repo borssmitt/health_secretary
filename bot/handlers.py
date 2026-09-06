@@ -15,7 +15,7 @@ from aiogram.fsm.context import FSMContext
 from asgiref.sync import sync_to_async
 
 from diary.models import TelegramUser, Entry, Medication, ReminderLog, WeeklyPlan, CheckinLog, DailyActivity, CATEGORY_LABELS
-from webapp.models import TelegramLinkToken
+from webapp.models import TelegramLinkToken, UserProfile
 from .transcribe import transcribe_audio
 from .vision import estimate_calories
 from .parsing import extract_weight, extract_pressure, parse_weekly_plan, parse_single_time, parse_multiple_times
@@ -80,6 +80,126 @@ def mark_user_blocked(telegram_id: int):
     TelegramUser.objects.filter(telegram_id=telegram_id).update(is_blocked=True)
 
 
+def _get_unified_profile(user: TelegramUser) -> dict:
+    if user.web_user_id:
+        profile, _ = UserProfile.objects.get_or_create(user_id=user.web_user_id)
+
+        return {
+            "sex": profile.sex or user.sex,
+            "height_cm": (
+                profile.height_cm
+                if profile.height_cm is not None
+                else user.height_cm
+            ),
+            "weight_kg": profile.weight_kg,
+            "age": (
+                profile.age
+                if profile.age is not None
+                else user.age
+            ),
+            "goal": profile.goal or user.goal,
+            "target_weight": (
+                profile.target_weight
+                if profile.target_weight is not None
+                else user.target_weight
+            ),
+            "source": "web",
+        }
+
+    return {
+        "sex": user.sex,
+        "height_cm": user.height_cm,
+        "weight_kg": None,
+        "age": user.age,
+        "goal": user.goal,
+        "target_weight": user.target_weight,
+        "source": "telegram",
+    }
+
+
+@sync_to_async
+def get_unified_profile(user: TelegramUser) -> dict:
+    return _get_unified_profile(user)
+
+
+def _save_unified_profile(
+    user: TelegramUser,
+    *,
+    sex=None,
+    height_cm=None,
+    weight_kg=None,
+    age=None,
+    goal=None,
+    target_weight=None,
+):
+    if user.web_user_id:
+        profile, _ = UserProfile.objects.get_or_create(user_id=user.web_user_id)
+
+        if sex is not None:
+            profile.sex = sex
+        if height_cm is not None:
+            profile.height_cm = height_cm
+        if weight_kg is not None:
+            profile.weight_kg = weight_kg
+        if age is not None:
+            profile.age = age
+        if goal is not None:
+            profile.goal = goal
+        if target_weight is not None:
+            profile.target_weight = target_weight
+
+        profile.save()
+
+    # Временный dual-write:
+    # старые части Telegram-бота ещё читают поля TelegramUser.
+    update_fields = []
+
+    if sex is not None:
+        user.sex = sex
+        update_fields.append("sex")
+
+    if height_cm is not None:
+        user.height_cm = height_cm
+        update_fields.append("height_cm")
+
+    if age is not None:
+        user.age = age
+        update_fields.append("age")
+
+    if goal is not None:
+        user.goal = goal
+        update_fields.append("goal")
+
+    if target_weight is not None:
+        user.target_weight = target_weight
+        update_fields.append("target_weight")
+
+    if update_fields:
+        user.save(update_fields=update_fields)
+
+
+@sync_to_async
+def save_unified_profile(
+    user: TelegramUser,
+    *,
+    sex=None,
+    height_cm=None,
+    weight_kg=None,
+    age=None,
+    goal=None,
+    target_weight=None,
+):
+    return _save_unified_profile(
+        user,
+        sex=sex,
+        height_cm=height_cm,
+        weight_kg=weight_kg,
+        age=age,
+        goal=goal,
+        target_weight=target_weight,
+    )
+
+
 @sync_to_async
 def set_active_category(user: TelegramUser, category: str):
     user.active_category = category
@@ -89,10 +209,20 @@ def set_active_category(user: TelegramUser, category: str):
 @sync_to_async
 def save_entry(user: TelegramUser, text: str, source: str, category: str,
                 value=None, value_secondary=None, calories: int = None) -> Entry:
-    return Entry.objects.create(
+    entry = Entry.objects.create(
         user=user, text=text, source=source, category=category,
         value=value, value_secondary=value_secondary, calories=calories,
     )
+
+    # Для связанного web-аккаунта текущее значение веса
+    # синхронизируем с общим UserProfile.
+    if category == "weight" and value is not None:
+        _save_unified_profile(
+            user,
+            weight_kg=value,
+        )
+
+    return entry
 
 
 @sync_to_async
@@ -154,25 +284,47 @@ def save_weekly_plan(user: TelegramUser, plan: dict):
     ])
 
 
-@sync_to_async
-def save_target_weight(user: TelegramUser, weight: float):
-    user.target_weight = weight
-    user.save(update_fields=["target_weight"])
+async def save_target_weight(user: TelegramUser, weight: float):
+    await save_unified_profile(
+        user,
+        target_weight=weight,
+    )
 
 
 @sync_to_async
 def get_latest_weight(user: TelegramUser):
-    entry = Entry.objects.filter(user=user, category="weight", value__isnull=False).order_by("-created_at").first()
-    return entry.value if entry else None
+    entry = (
+        Entry.objects
+        .filter(user=user, category="weight", value__isnull=False)
+        .order_by("-created_at")
+        .first()
+    )
+
+    if entry:
+        return entry.value
+
+    # Если Telegram-истории ещё нет, используем вес,
+    # введённый пользователем через web-профиль.
+    profile = _get_unified_profile(user)
+    return profile["weight_kg"]
 
 
-@sync_to_async
-def save_profile(user: TelegramUser, sex: str, height: float, age: int, goal: str):
-    user.sex = sex
-    user.height_cm = height
-    user.age = age
-    user.goal = goal
-    user.save(update_fields=["sex", "height_cm", "age", "goal"])
+async def save_profile(
+    user: TelegramUser,
+    sex: str,
+    weight: float,
+    height: float,
+    age: int,
+    goal: str,
+):
+    await save_unified_profile(
+        user,
+        sex=sex,
+        weight_kg=weight,
+        height_cm=height,
+        age=age,
+        goal=goal,
+    )
 
 
 @sync_to_async
@@ -195,14 +347,31 @@ def gather_consultant_data(user: TelegramUser) -> dict:
 
     calories_target = None
     profile_str = None
-    if user.profile_complete:
+
+    profile = _get_unified_profile(user)
+    profile_complete = all([
+        profile["sex"],
+        profile["height_cm"],
+        profile["age"],
+        profile["goal"],
+    ])
+
+    if profile_complete:
         profile_str = (
-            f"{dict(TelegramUser.SEX_CHOICES).get(user.sex)}, {user.age} лет, "
-            f"рост {user.height_cm:.0f} см, цель — {GOAL_LABELS.get(user.goal)}"
+            f"{dict(UserProfile.SEX_CHOICES).get(profile['sex'])}, {profile['age']} лет, "
+            f"рост {profile['height_cm']:.0f} см, цель — {GOAL_LABELS.get(profile['goal'])}"
         )
+
         latest_weight = weight_series[-1] if weight_series else None
+
         if latest_weight:
-            targets = calculate_targets(user.sex, latest_weight, user.height_cm, user.age, user.goal)
+            targets = calculate_targets(
+                profile["sex"],
+                latest_weight,
+                profile["height_cm"],
+                profile["age"],
+                profile["goal"],
+            )
             calories_target = targets["target"]
 
     meds_qs = ReminderLog.objects.filter(medication__user=user, date__gte=since.date())
@@ -528,16 +697,31 @@ async def handle_goal_weight(message: Message, state: FSMContext, bot):
 async def handle_settings_profile(callback: CallbackQuery, state: FSMContext):
     user = await get_or_create_user(callback.from_user)
 
-    if user.profile_complete:
+    profile = await get_unified_profile(user)
+
+    profile_complete = all([
+        profile["sex"],
+        profile["height_cm"],
+        profile["age"],
+        profile["goal"],
+    ])
+
+    if profile_complete:
         weight = await get_latest_weight(user)
         summary = (
-            f"👤 Пол: {dict(TelegramUser.SEX_CHOICES).get(user.sex)}\n"
-            f"📏 Рост: {user.height_cm:.0f} см\n"
-            f"🎂 Возраст: {user.age}\n"
-            f"🎯 Цель: {GOAL_LABELS.get(user.goal)}"
+            f"👤 Пол: {dict(UserProfile.SEX_CHOICES).get(profile['sex'])}\n"
+            f"📏 Рост: {profile['height_cm']:.0f} см\n"
+            f"🎂 Возраст: {profile['age']}\n"
+            f"🎯 Цель: {GOAL_LABELS.get(profile['goal'])}"
         )
         if weight:
-            targets = calculate_targets(user.sex, weight, user.height_cm, user.age, user.goal)
+            targets = calculate_targets(
+                profile["sex"],
+                weight,
+                profile["height_cm"],
+                profile["age"],
+                profile["goal"],
+            )
             summary += (
                 f"\n\n📊 При текущем весе {weight} кг:\n"
                 f"Базовый обмен: ~{targets['bmr']} ккал\n"
@@ -629,7 +813,7 @@ async def handle_profile_goal(callback: CallbackQuery, state: FSMContext):
         return
 
     user = await get_or_create_user(callback.from_user)
-    await save_profile(user, sex, height, age, goal)
+    await save_profile(user, sex, weight, height, age, goal)
     await state.clear()
 
     targets = calculate_targets(sex, weight, height, age, goal)
@@ -892,14 +1076,19 @@ async def handle_calendar_choice(callback: CallbackQuery):
             delta = values[-1][1] - values[0][1]
             sign = "+" if delta > 0 else ""
             lines.append(f"\n📈 Изменение за период: {sign}{delta:.1f} кг")
-        if user.target_weight and values:
+        profile = await get_unified_profile(user)
+        target_weight = profile["target_weight"]
+
+        if target_weight and values:
             last_weight = values[-1][1]
-            remaining = last_weight - user.target_weight
+            remaining = last_weight - target_weight
             if abs(remaining) < 0.1:
-                lines.append(f"🎯 Цель достигнута! ({user.target_weight} кг)")
+                lines.append(f"🎯 Цель достигнута! ({target_weight} кг)")
             else:
                 verb = "сбросить" if remaining > 0 else "набрать"
-                lines.append(f"🎯 Цель: {user.target_weight} кг — осталось {verb} {abs(remaining):.1f} кг")
+                lines.append(
+                    f"🎯 Цель: {target_weight} кг — осталось {verb} {abs(remaining):.1f} кг"
+                )
     elif category == "pressure":
         values = [(timezone.localtime(e.created_at), e.value, e.value_secondary) for e in entries if e.value is not None]
         for dt, top, bottom in values:
@@ -1175,10 +1364,24 @@ async def handle_photo(message: Message, bot):
     today_total = await get_today_calories(user)
     reply = f"🍽 {summary_text}\n💬 {comment}\n\n📊 Итого за сегодня по фото: ~{today_total} ккал"
 
-    if user.profile_complete:
+    profile = await get_unified_profile(user)
+    profile_complete = all([
+        profile["sex"],
+        profile["height_cm"],
+        profile["age"],
+        profile["goal"],
+    ])
+
+    if profile_complete:
         weight_now = await get_latest_weight(user)
         if weight_now:
-            targets = calculate_targets(user.sex, weight_now, user.height_cm, user.age, user.goal)
+            targets = calculate_targets(
+                profile["sex"],
+                weight_now,
+                profile["height_cm"],
+                profile["age"],
+                profile["goal"],
+            )
             remaining = targets["target"] - today_total
             if remaining >= 0:
                 reply += f"\nИз нормы {targets['target']} ккал — осталось ~{remaining} ккал"
