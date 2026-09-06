@@ -499,24 +499,28 @@ async def cmd_start(message: Message, command: CommandObject):
         elif status == "expired":
             await message.answer(
                 "⚠️ Срок действия ссылки истёк.\n\n"
-                "Откройте личный кабинет Health Secretary и получите новую ссылку."
+                "Вернитесь на сайт Health Secretary и получите новую ссылку."
             )
+            return
 
         elif status == "telegram_conflict":
             await message.answer(
                 "⚠️ Этот Telegram уже подключён к другому аккаунту Health Secretary."
             )
+            return
 
         elif status == "web_conflict":
             await message.answer(
                 "⚠️ Этот аккаунт Health Secretary уже подключён к другому Telegram."
             )
+            return
 
         else:
             await message.answer(
                 "⚠️ Ссылка недействительна или уже была использована.\n\n"
-                "Откройте личный кабинет Health Secretary и получите новую ссылку."
+                "Вернитесь на сайт Health Secretary и получите новую ссылку."
             )
+            return
 
     await get_or_create_user(message.from_user)
 
@@ -530,7 +534,6 @@ async def cmd_start(message: Message, command: CommandObject):
         "«📅 Календарь» покажет историю и прогресс по любому разделу.",
         reply_markup=main_keyboard(),
     )
-
 @router.message(Command("version"))
 async def cmd_version(message: Message):
     await message.answer(f"🏷 Версия бота: {get_version()}")
