@@ -244,6 +244,8 @@ def onboarding_about(request):
         profile.age = request.POST.get("age") or None
         profile.height_cm = request.POST.get("height") or None
         profile.weight_kg = request.POST.get("weight") or None
+        profile.sex = request.POST.get("sex") or None
+        profile.goal = request.POST.get("goal") or None
         profile.activity_level = request.POST.get("activity", "")
         profile.priorities = request.POST.getlist("priorities")
         profile.reminder_level = request.POST.get("reminders", "")

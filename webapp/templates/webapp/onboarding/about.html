@@ -198,6 +198,83 @@
             </div>
 
 
+            <!-- Sex -->
+            <section class="about-panel about-profile-choice">
+                <div class="about-section-title">
+                    <span class="about-section-icon">⚥</span>
+                    <span>Пол</span>
+                </div>
+
+                <div class="profile-choice-options profile-choice-options--sex">
+                    <label class="profile-choice-option">
+                            <input
+                                type="radio"
+                                name="sex"
+                                value="male"
+                                {% if profile.sex == "male" %}checked{% endif %}>
+                            <span class="profile-choice-box">
+                                <span>Мужской</span>
+                            </span>
+                    </label>
+
+                    <label class="profile-choice-option">
+                            <input
+                                type="radio"
+                                name="sex"
+                                value="female"
+                                {% if profile.sex == "female" %}checked{% endif %}>
+                            <span class="profile-choice-box">
+                                <span>Женский</span>
+                            </span>
+                    </label>
+                </div>
+            </section>
+
+
+            <!-- Main goal -->
+            <section class="about-panel about-profile-choice">
+                <div class="about-section-title">
+                    <span class="about-section-icon">◎</span>
+                    <span>Основная цель</span>
+                </div>
+
+                <div class="profile-choice-options profile-choice-options--goal">
+                    <label class="profile-choice-option">
+                        <input
+                            type="radio"
+                            name="goal"
+                            value="lose"
+                            {% if profile.goal == "lose" %}checked{% endif %}>
+                        <span class="profile-choice-box">
+                            <span>Похудение</span>
+                        </span>
+                    </label>
+
+                    <label class="profile-choice-option">
+                        <input
+                            type="radio"
+                            name="goal"
+                            value="maintain"
+                            {% if profile.goal == "maintain" %}checked{% endif %}>
+                        <span class="profile-choice-box">
+                            <span>Поддержание</span>
+                        </span>
+                    </label>
+
+                    <label class="profile-choice-option">
+                        <input
+                            type="radio"
+                            name="goal"
+                            value="gain"
+                            {% if profile.goal == "gain" %}checked{% endif %}>
+                        <span class="profile-choice-box">
+                            <span>Набор массы</span>
+                        </span>
+                    </label>
+                </div>
+            </section>
+
+
             <!-- Activity -->
             <section class="about-panel about-activity">
 
