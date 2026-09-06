@@ -18,7 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .forms import RegisterForm, EmailLoginForm, FeedbackForm
-from .models import TelegramLinkToken, Feedback
+from .models import TelegramLinkToken, Feedback, UserProfile
 from diary.models import TelegramUser, DailyActivity
 
 
@@ -238,7 +238,25 @@ def health(request):
 
 @login_required
 def onboarding_about(request):
-    return render(request, "webapp/onboarding/about.html")
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+
+    if request.method == "POST":
+        profile.age = request.POST.get("age") or None
+        profile.height_cm = request.POST.get("height") or None
+        profile.weight_kg = request.POST.get("weight") or None
+        profile.activity_level = request.POST.get("activity", "")
+        profile.priorities = request.POST.getlist("priorities")
+        profile.reminder_level = request.POST.get("reminders", "")
+        profile.onboarding_completed = True
+        profile.save()
+
+        return redirect("onboarding_complete")
+
+    return render(
+        request,
+        "webapp/onboarding/about.html",
+        {"profile": profile},
+    )
 
 
 @login_required

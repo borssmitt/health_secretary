@@ -34,3 +34,79 @@ class Feedback(models.Model):
     def __str__(self):
         who = self.user or self.email or self.name or "Аноним"
         return f"{who} — {self.created_at:%d.%m.%Y}"
+
+
+class UserProfile(models.Model):
+    """Общий профиль пользователя Health Secretary.
+
+    Не зависит от Telegram или Android.
+    Это персональные данные и предпочтения основного Django-аккаунта.
+    """
+
+    ACTIVITY_CHOICES = [
+        ("low", "Низкая"),
+        ("moderate", "Умеренная"),
+        ("active", "Активная"),
+        ("very_active", "Очень активная"),
+        ("professional", "Профессиональная"),
+    ]
+
+    REMINDER_CHOICES = [
+        ("minimum", "Минимум"),
+        ("moderate", "Умеренно"),
+        ("enough", "Достаточно"),
+        ("maximum", "Максимум"),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="health_profile",
+    )
+
+    age = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    height_cm = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    weight_kg = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    activity_level = models.CharField(
+        max_length=20,
+        choices=ACTIVITY_CHOICES,
+        blank=True,
+    )
+
+    priorities = models.JSONField(
+        default=list,
+        blank=True,
+    )
+
+    reminder_level = models.CharField(
+        max_length=20,
+        choices=REMINDER_CHOICES,
+        blank=True,
+    )
+
+    onboarding_completed = models.BooleanField(
+        default=False,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    def __str__(self):
+        return f"Профиль {self.user}"

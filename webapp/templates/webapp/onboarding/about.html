@@ -96,7 +96,8 @@
         <!-- ==================================================
              FORM
              ================================================== -->
-        <form class="about-form">
+        <form class="about-form" method="post">
+            {% csrf_token %}
 
             <!-- Birth date -->
             <section class="about-card about-birth-card">
@@ -441,12 +442,12 @@
 
 
             <!-- Continue -->
-            <a
-                href="{% url 'onboarding_complete' %}"
+            <button
+                type="submit"
                 class="about-continue-btn">
                 <span>Продолжить</span>
                 <span class="about-continue-arrow">→</span>
-            </a>
+            </button>
 
 
             <div class="about-security">
