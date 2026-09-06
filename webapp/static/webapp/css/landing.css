@@ -17,6 +17,13 @@
     --hs-line-soft: rgba(255,255,255,.08);
     --hs-radius: 18px;
     --hs-container: 1440px;
+
+    /* Shared application theme */
+    --green: var(--hs-green);
+    --muted: var(--hs-muted);
+    --text: var(--hs-text);
+    --line: var(--hs-line);
+    --shadow: 0 20px 60px rgba(0, 0, 0, .28);
 }
 
 /* =========================================================
@@ -31,12 +38,16 @@ html {
     scroll-behavior: smooth;
 }
 
-body.landing-page {
+body {
     margin: 0;
     color: var(--hs-white);
     background:
         radial-gradient(circle at 70% 8%, rgba(35, 111, 53, .16), transparent 30%),
         linear-gradient(180deg, #010806 0%, #03100b 55%, #010806 100%);
+}
+
+body.landing-page {
+    color: var(--hs-white);
 }
 
 body.landing-page .site-shell {
