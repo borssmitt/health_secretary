@@ -43,6 +43,17 @@ class UserProfile(models.Model):
     Это персональные данные и предпочтения основного Django-аккаунта.
     """
 
+    SEX_CHOICES = [
+        ("male", "Мужской"),
+        ("female", "Женский"),
+    ]
+
+    GOAL_CHOICES = [
+        ("lose", "Похудение"),
+        ("maintain", "Поддержание веса"),
+        ("gain", "Набор массы"),
+    ]
+
     ACTIVITY_CHOICES = [
         ("low", "Низкая"),
         ("moderate", "Умеренная"),
@@ -75,6 +86,25 @@ class UserProfile(models.Model):
     )
 
     weight_kg = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    sex = models.CharField(
+        max_length=10,
+        choices=SEX_CHOICES,
+        blank=True,
+        null=True,
+    )
+
+    goal = models.CharField(
+        max_length=10,
+        choices=GOAL_CHOICES,
+        blank=True,
+        null=True,
+    )
+
+    target_weight = models.FloatField(
         null=True,
         blank=True,
     )
