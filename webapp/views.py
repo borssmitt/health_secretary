@@ -87,12 +87,30 @@ def dashboard(request):
 
     link_url = None
     qr_data_uri = None
+
     if not telegram_profile:
-        token = TelegramLinkToken.objects.create(user=request.user)
+        now = timezone.now()
+        valid_after = now - TelegramLinkToken.LIFETIME
+
+        token = (
+            TelegramLinkToken.objects
+            .filter(
+                user=request.user,
+                used=False,
+                created_at__gt=valid_after,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+
+        if token is None:
+            token = TelegramLinkToken.objects.create(user=request.user)
+
         bot_username = settings.TELEGRAM_BOT_USERNAME
         if bot_username:
             link_url = f"https://t.me/{bot_username}?start={token.token}"
             qr_data_uri = _make_qr_data_uri(link_url)
+
 
     android_link = None
     android_qr_data_uri = None

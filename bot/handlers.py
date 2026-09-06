@@ -3,7 +3,7 @@ import tempfile
 from datetime import datetime, date, timedelta
 from pathlib import Path
 
-from django.db import models
+from django.db import models, transaction
 from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -402,45 +402,124 @@ def gather_consultant_data(user: TelegramUser) -> dict:
 
 @sync_to_async
 def link_telegram_account(tg_user, token_str: str):
-    """Находит одноразовый токен, привязывает веб-аккаунт к этому Telegram-пользователю.
-    Возвращает email привязанного аккаунта или None, если токен неверный/уже использован."""
-    try:
-        token = TelegramLinkToken.objects.select_related("user").get(token=token_str, used=False)
-    except (TelegramLinkToken.DoesNotExist, ValueError, ValidationError):
-        return None
+    """
+    Безопасно привязывает Telegram-пользователя к web-аккаунту.
 
-    telegram_user, _ = TelegramUser.objects.get_or_create(
-        telegram_id=tg_user.id,
-        defaults={"username": tg_user.username, "full_name": tg_user.full_name},
-    )
-    telegram_user.web_user = token.user
-    telegram_user.username = tg_user.username
-    telegram_user.full_name = tg_user.full_name
-    telegram_user.save()
+    Возвращает:
+        ("linked", email)          — успешно привязан
+        ("already_linked", email) — уже привязан к этому аккаунту
+        ("expired", None)         — токен просрочен
+        ("invalid", None)         — токен неверный или использован
+        ("telegram_conflict", None)
+        ("web_conflict", None)
+    """
 
-    token.used = True
-    token.save(update_fields=["used"])
-    return token.user.email
+    with transaction.atomic():
+        try:
+            token = (
+                TelegramLinkToken.objects
+                .select_for_update()
+                .select_related("user")
+                .get(token=token_str, used=False)
+            )
+        except (TelegramLinkToken.DoesNotExist, ValueError, ValidationError):
+            return "invalid", None
 
+        if token.is_expired:
+            return "expired", None
+
+        telegram_user, _ = TelegramUser.objects.get_or_create(
+            telegram_id=tg_user.id,
+            defaults={
+                "username": tg_user.username,
+                "full_name": tg_user.full_name,
+            },
+        )
+
+        # Этот Telegram уже связан с другим web-аккаунтом.
+        if (
+            telegram_user.web_user_id is not None
+            and telegram_user.web_user_id != token.user_id
+        ):
+            return "telegram_conflict", None
+
+        # Этот web-аккаунт уже связан с другим Telegram.
+        another_telegram = (
+            TelegramUser.objects
+            .filter(web_user_id=token.user_id)
+            .exclude(pk=telegram_user.pk)
+            .exists()
+        )
+
+        if another_telegram:
+            return "web_conflict", None
+
+        # Этот Telegram уже связан именно с этим web-аккаунтом.
+        if telegram_user.web_user_id == token.user_id:
+            telegram_user.username = tg_user.username
+            telegram_user.full_name = tg_user.full_name
+            telegram_user.save(update_fields=["username", "full_name"])
+
+            token.used = True
+            token.save(update_fields=["used"])
+
+            return "already_linked", token.user.email
+
+        telegram_user.web_user = token.user
+        telegram_user.username = tg_user.username
+        telegram_user.full_name = tg_user.full_name
+        telegram_user.save()
+
+        token.used = True
+        token.save(update_fields=["used"])
+
+        return "linked", token.user.email
 
 @router.message(Command("start"))
 async def cmd_start(message: Message, command: CommandObject):
     payload = command.args
 
     if payload:
-        linked_email = await link_telegram_account(message.from_user, payload.strip())
-        if linked_email:
+        status, _ = await link_telegram_account(
+            message.from_user,
+            payload.strip(),
+        )
+
+        if status == "linked":
             await message.answer(
-                f"✅ Аккаунт {linked_email} подключён к этому чату!\n\n"
-                f"Дальше вся работа с дневником — прямо здесь, в Telegram.",
+                "✅ Telegram успешно подключён к вашему аккаунту Health Secretary.\n\n"
+                "Теперь сайт и Telegram используют единый профиль."
             )
+
+        elif status == "already_linked":
+            await message.answer(
+                "✅ Этот Telegram уже подключён к вашему аккаунту Health Secretary."
+            )
+
+        elif status == "expired":
+            await message.answer(
+                "⚠️ Срок действия ссылки истёк.\n\n"
+                "Откройте личный кабинет Health Secretary и получите новую ссылку."
+            )
+
+        elif status == "telegram_conflict":
+            await message.answer(
+                "⚠️ Этот Telegram уже подключён к другому аккаунту Health Secretary."
+            )
+
+        elif status == "web_conflict":
+            await message.answer(
+                "⚠️ Этот аккаунт Health Secretary уже подключён к другому Telegram."
+            )
+
         else:
             await message.answer(
-                "⚠️ Не удалось подключить аккаунт — ссылка недействительна или уже использована. "
-                "Попробуй сгенерировать новую в личном кабинете на сайте."
+                "⚠️ Ссылка недействительна или уже была использована.\n\n"
+                "Откройте личный кабинет Health Secretary и получите новую ссылку."
             )
 
     await get_or_create_user(message.from_user)
+
     await message.answer(
         "Привет! Я твой секретарь по здоровью 🩺\n\n"
         "Внизу — кнопки разделов. Нажми нужную (например «⚖️ Вес»), "
@@ -451,7 +530,6 @@ async def cmd_start(message: Message, command: CommandObject):
         "«📅 Календарь» покажет историю и прогресс по любому разделу.",
         reply_markup=main_keyboard(),
     )
-
 
 @router.message(Command("version"))
 async def cmd_version(message: Message):

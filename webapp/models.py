@@ -2,7 +2,8 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-
+from datetime import timedelta
+from django.utils import timezone
 
 class TelegramLinkToken(models.Model):
     """Одноразовый токен для бесшовной привязки веб-аккаунта к Telegram
@@ -12,6 +13,16 @@ class TelegramLinkToken(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="link_tokens")
     used = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    LIFETIME = timedelta(minutes=10)
+
+    @property
+    def is_expired(self):
+        return timezone.now() >= self.created_at + self.LIFETIME
+
+    @property
+    def is_valid(self):
+        return not self.used and not self.is_expired
 
     def __str__(self):
         return f"{self.user} — {'использован' if self.used else 'активен'}"
