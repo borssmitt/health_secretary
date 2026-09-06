@@ -138,8 +138,25 @@
        class="complete-primary-btn"
        target="_blank"
        rel="noopener noreferrer">
-        ➤ Подключить Telegram
+        ➤ Открыть Telegram
     </a>
+
+    {% if qr_data_uri %}
+        <div class="telegram-qr">
+            <div class="telegram-qr__label">
+                Или отсканируйте QR-код телефоном
+            </div>
+
+            <div class="telegram-qr__box">
+                <img src="{{ qr_data_uri }}"
+                     alt="QR-код для подключения Telegram">
+            </div>
+
+            <div class="telegram-qr__hint">
+                Откройте камеру телефона и наведите её на QR-код
+            </div>
+        </div>
+    {% endif %}
 
 {% else %}
 

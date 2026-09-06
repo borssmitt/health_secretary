@@ -2834,3 +2834,40 @@ input {
         grid-template-columns: 1fr;
     }
 }
+/* Telegram QR code */
+
+.telegram-qr {
+    margin-top: 18px;
+    text-align: center;
+}
+
+.telegram-qr__label {
+    margin-bottom: 12px;
+    color: var(--text, #f5f7f6);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.telegram-qr__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.telegram-qr__box img {
+    display: block;
+    width: 150px;
+    height: 150px;
+}
+
+.telegram-qr__hint {
+    max-width: 240px;
+    margin: 10px auto 0;
+    color: var(--muted, #9ca8a2);
+    font-size: 12px;
+    line-height: 1.4;
+}
