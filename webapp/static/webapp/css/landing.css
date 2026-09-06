@@ -974,7 +974,7 @@ body.landing-page .site-footer {
    BASE LAYOUT FIX FOR HEADER / FOOTER
    ========================================================= */
 
-body.landing-page .site-header {
+.site-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -983,7 +983,7 @@ body.landing-page .site-header {
     z-index: 20;
 }
 
-body.landing-page .brand {
+.brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -992,7 +992,7 @@ body.landing-page .brand {
     white-space: nowrap;
 }
 
-body.landing-page .brand-icon {
+.brand-icon {
     display: inline-grid;
     place-items: center;
     width: 30px;
@@ -1003,25 +1003,25 @@ body.landing-page .brand-icon {
     line-height: 1;
 }
 
-body.landing-page .main-nav {
+.main-nav {
     display: flex;
     align-items: center;
     justify-content: center;
     flex: 1;
 }
 
-body.landing-page .main-nav a {
+.main-nav a {
     text-decoration: none;
     white-space: nowrap;
 }
 
-body.landing-page .header-actions {
+.header-actions {
     display: flex;
     align-items: center;
     gap: 10px;
 }
 
-body.landing-page .btn {
+.btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1039,25 +1039,25 @@ body.landing-page .btn {
         transform .2s ease;
 }
 
-body.landing-page .btn:hover {
+.btn:hover {
     transform: translateY(-1px);
 }
 
-body.landing-page .btn-outline {
+.btn-outline {
     color: #dce4df;
     border: 1px solid rgba(255,255,255,.12);
     background: rgba(255,255,255,.025);
 }
 
-body.landing-page .menu-toggle {
+.menu-toggle {
     display: none;
 }
 
-body.landing-page .mobile-login-link {
+.mobile-login-link {
     display: none;
 }
 
-body.landing-page .site-footer {
+.site-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1067,23 +1067,23 @@ body.landing-page .site-footer {
     font-size: 13px;
 }
 
-body.landing-page .site-footer p {
+.site-footer p {
     margin: 0;
 }
 
-body.landing-page .footer-links {
+.footer-links {
     display: flex;
     align-items: center;
     gap: 22px;
 }
 
-body.landing-page .footer-links a,
-body.landing-page .copyright {
+.footer-links a,
+.copyright {
     color: #78847e;
     text-decoration: none;
 }
 
-body.landing-page .footer-links a:hover {
+.footer-links a:hover {
     color: var(--hs-green);
 }
 
