@@ -126,11 +126,28 @@
 
                 </div>
 
-                <a href="{% url 'onboarding_telegram' %}"
-                   class="complete-primary-btn">
-                    ➤ Подключить Telegram
-                </a>
+{% if telegram_profile %}
 
+    <div class="complete-primary-btn">
+        ✓ Telegram подключён
+    </div>
+
+{% elif link_url %}
+
+    <a href="{{ link_url }}"
+       class="complete-primary-btn"
+       target="_blank"
+       rel="noopener noreferrer">
+        ➤ Подключить Telegram
+    </a>
+
+{% else %}
+
+    <div class="complete-primary-btn">
+        Telegram временно недоступен
+    </div>
+
+{% endif %}
             </article>
 
 

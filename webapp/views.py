@@ -88,30 +88,6 @@ def dashboard(request):
     link_url = None
     qr_data_uri = None
 
-    if not telegram_profile:
-        now = timezone.now()
-        valid_after = now - TelegramLinkToken.LIFETIME
-
-        token = (
-            TelegramLinkToken.objects
-            .filter(
-                user=request.user,
-                used=False,
-                created_at__gt=valid_after,
-            )
-            .order_by("-created_at")
-            .first()
-        )
-
-        if token is None:
-            token = TelegramLinkToken.objects.create(user=request.user)
-
-        bot_username = settings.TELEGRAM_BOT_USERNAME
-        if bot_username:
-            link_url = f"https://t.me/{bot_username}?start={token.token}"
-            qr_data_uri = _make_qr_data_uri(link_url)
-
-
     android_link = None
     android_qr_data_uri = None
     if telegram_profile:
@@ -291,4 +267,41 @@ def onboarding_phone(request):
 
 @login_required
 def onboarding_complete(request):
-    return render(request, "webapp/onboarding/complete.html")
+    telegram_profile = getattr(request.user, "telegram_profile", None)
+
+    link_url = None
+    qr_data_uri = None
+
+    if not telegram_profile:
+        valid_after = timezone.now() - TelegramLinkToken.LIFETIME
+
+        token = (
+            TelegramLinkToken.objects
+            .filter(
+                user=request.user,
+                used=False,
+                created_at__gt=valid_after,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+
+        if token is None:
+            token = TelegramLinkToken.objects.create(user=request.user)
+
+        bot_username = settings.TELEGRAM_BOT_USERNAME
+
+        if bot_username:
+            link_url = f"https://t.me/{bot_username}?start={token.token}"
+            qr_data_uri = _make_qr_data_uri(link_url)
+
+    return render(
+        request,
+        "webapp/onboarding/complete.html",
+        {
+            "telegram_profile": telegram_profile,
+            "link_url": link_url,
+            "qr_data_uri": qr_data_uri,
+            "bot_username_configured": bool(settings.TELEGRAM_BOT_USERNAME),
+        },
+    )
