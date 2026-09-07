@@ -163,3 +163,138 @@ class DailyActivity(models.Model):
 
     def __str__(self):
         return f"{self.user} — {self.date} — {self.steps} шагов"
+
+class PlanItem(models.Model):
+    """Повторяющийся элемент личного плана пользователя."""
+
+    KIND_CHOICES = [
+        ("measurement", "Показатель"),
+        ("medication", "Лекарство / витамин"),
+        ("activity", "Активность"),
+        ("workout", "Тренировка"),
+        ("checkin", "Чек-ин"),
+        ("habit", "Привычка"),
+        ("custom", "Другое"),
+    ]
+
+    REMINDER_MODE_CHOICES = [
+        ("none", "Не напоминать"),
+        ("once", "Один раз"),
+        ("repeat", "Повторять"),
+        ("until_done", "До подтверждения"),
+    ]
+
+    user = models.ForeignKey(
+        TelegramUser,
+        on_delete=models.CASCADE,
+        related_name="plan_items",
+    )
+
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    title = models.CharField(max_length=255)
+    time = models.TimeField()
+
+    # 0 = понедельник ... 6 = воскресенье.
+    # [] означает каждый день.
+    weekdays = models.JSONField(default=list, blank=True)
+
+    active = models.BooleanField(default=True)
+
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+
+    reminder_mode = models.CharField(
+        max_length=20,
+        choices=REMINDER_MODE_CHOICES,
+        default="once",
+    )
+    reminder_interval_minutes = models.PositiveIntegerField(
+        default=10,
+    )
+    reminder_max_count = models.PositiveIntegerField(
+        default=1,
+    )
+
+    # Специфические параметры:
+    # dosage, metric, distance_m, exercises и т.д.
+    config = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["time", "id"]
+
+    def __str__(self):
+        return f"{self.title} — {self.time:%H:%M}"
+
+
+class DailyTask(models.Model):
+    """Конкретная задача пользователя на конкретный день."""
+
+    STATUS_CHOICES = [
+        ("planned", "Запланировано"),
+        ("due", "Пора выполнить"),
+        ("overdue", "Просрочено"),
+        ("completed", "Выполнено"),
+        ("skipped", "Пропущено"),
+        ("cancelled", "Отменено"),
+    ]
+
+    user = models.ForeignKey(
+        TelegramUser,
+        on_delete=models.CASCADE,
+        related_name="daily_tasks",
+    )
+
+    plan_item = models.ForeignKey(
+        PlanItem,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="daily_tasks",
+    )
+
+    date = models.DateField()
+    kind = models.CharField(max_length=20, choices=PlanItem.KIND_CHOICES)
+    title = models.CharField(max_length=255)
+
+    planned_at = models.DateTimeField()
+    original_planned_at = models.DateTimeField(blank=True, null=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="planned",
+    )
+
+    completed_at = models.DateTimeField(blank=True, null=True)
+    skipped_at = models.DateTimeField(blank=True, null=True)
+
+    result_entry = models.ForeignKey(
+        Entry,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="completed_tasks",
+    )
+
+    result_data = models.JSONField(default=dict, blank=True)
+
+    reminder_count = models.PositiveIntegerField(default=0)
+    last_reminded_at = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["planned_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plan_item", "date"],
+                name="unique_plan_item_daily_task",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.date} {self.planned_at:%H:%M} — {self.title}"
