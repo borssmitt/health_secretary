@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 
@@ -83,3 +83,92 @@ def get_or_generate_daily_tasks(
         user=user,
         date=target_date,
     ).order_by("planned_at", "id")
+
+
+def get_effective_task_status(task: DailyTask, now=None) -> str:
+    """
+    Возвращает фактическое состояние задачи с учётом текущего времени,
+    не изменяя запись в БД.
+    """
+
+    if task.status in ("completed", "skipped", "cancelled"):
+        return task.status
+
+    if now is None:
+        now = timezone.now()
+
+    if now < task.planned_at:
+        return "planned"
+
+    # Пока задача наступила, но прошло меньше 30 минут.
+    if now < task.planned_at + timedelta(minutes=30):
+        return "due"
+
+    return "overdue"
+
+
+def complete_daily_task(
+    task: DailyTask,
+    *,
+    result_entry=None,
+    result_data=None,
+):
+    """
+    Отмечает задачу выполненной.
+    Используется одинаково Telegram, голосом, кнопкой и будущим Mini App.
+    """
+
+    if task.status in ("skipped", "cancelled"):
+        raise ValueError(
+            f"Нельзя выполнить задачу со статусом {task.status}"
+        )
+
+    if task.status == "completed":
+        return task
+
+    task.status = "completed"
+    task.completed_at = timezone.now()
+
+    update_fields = [
+        "status",
+        "completed_at",
+        "updated_at",
+    ]
+
+    if result_entry is not None:
+        task.result_entry = result_entry
+        update_fields.append("result_entry")
+
+    if result_data is not None:
+        task.result_data = result_data
+        update_fields.append("result_data")
+
+    task.save(update_fields=update_fields)
+
+    return task
+
+
+def skip_daily_task(task: DailyTask):
+    """Отмечает задачу пропущенной."""
+
+    if task.status == "completed":
+        raise ValueError("Выполненную задачу нельзя пропустить")
+
+    if task.status == "cancelled":
+        raise ValueError("Отменённую задачу нельзя пропустить")
+
+    if task.status == "skipped":
+        return task
+
+    task.status = "skipped"
+    task.skipped_at = timezone.now()
+
+    task.save(
+        update_fields=[
+            "status",
+            "skipped_at",
+            "updated_at",
+        ]
+    )
+
+    return task
