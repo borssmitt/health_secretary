@@ -18,7 +18,15 @@ from diary.models import TelegramUser, Entry, Medication, ReminderLog, WeeklyPla
 from webapp.models import TelegramLinkToken, UserProfile
 from .transcribe import transcribe_audio
 from .vision import estimate_calories
-from .parsing import extract_weight, extract_pressure, parse_weekly_plan, parse_single_time, parse_multiple_times
+from .parsing import (
+    extract_weight,
+    extract_pressure,
+    extract_pulse,
+    parse_weekly_plan,
+    parse_single_time,
+    parse_multiple_times,
+)
+
 from .states import MedSetup, ExercisePlanSetup, GoalSetup, CheckinSetup, ProfileSetup
 from .charts import build_line_chart, build_pressure_chart, build_frequency_chart
 from .calories import calculate_targets, GOAL_LABELS
@@ -223,6 +231,94 @@ def save_entry(user: TelegramUser, text: str, source: str, category: str,
         )
 
     return entry
+
+@sync_to_async
+def save_pressure_and_complete_task(
+    user: TelegramUser,
+    text: str,
+    source: str,
+    systolic: float,
+    diastolic: float,
+    pulse=None,
+):
+    """
+    Сохраняет давление и, если на сегодня есть подходящая задача
+    измерения давления, отмечает её выполненной.
+    """
+    from diary.models import DailyTask
+    from diary.services import complete_daily_task
+
+    entry = Entry.objects.create(
+        user=user,
+        text=text,
+        source=source,
+        category="pressure",
+        value=systolic,
+        value_secondary=diastolic,
+    )
+
+    today = timezone.localdate()
+    now = timezone.now()
+
+    tasks = DailyTask.objects.filter(
+        user=user,
+        date=today,
+        kind="measurement",
+        status="planned",
+    ).select_related("plan_item")
+
+    pressure_tasks = [
+        task
+        for task in tasks
+        if task.plan_item
+        and task.plan_item.config.get("metric") == "blood_pressure"
+    ]
+
+    task = None
+
+    # Если уже наступили одна или несколько задач давления,
+    # закрываем последнюю по времени.
+    past_tasks = [
+        item for item in pressure_tasks
+        if item.planned_at <= now
+    ]
+
+    if past_tasks:
+        task = max(
+            past_tasks,
+            key=lambda item: item.planned_at,
+        )
+    else:
+        # Разрешаем выполнить задачу немного раньше,
+        # но не закрываем задачи, запланированные через несколько часов.
+        early_window = now + timedelta(minutes=30)
+
+        upcoming_tasks = [
+            item for item in pressure_tasks
+            if now < item.planned_at <= early_window
+        ]
+
+        if upcoming_tasks:
+            task = min(
+                upcoming_tasks,
+                key=lambda item: item.planned_at,
+            )
+    if task:
+        result_data = {
+            "systolic": systolic,
+            "diastolic": diastolic,
+        }
+
+        if pulse is not None:
+            result_data["pulse"] = pulse
+
+        complete_daily_task(
+            task,
+            result_entry=entry,
+            result_data=result_data,
+        )
+
+    return entry, task
 
 
 @sync_to_async
@@ -1384,26 +1480,75 @@ async def handle_text(message: Message):
     await _save_and_reply(message, user, message.text, source="text")
 
 
-async def _save_and_reply(message: Message, user: TelegramUser, text: str, source: str):
+async def _save_and_reply(
+    message: Message,
+    user: TelegramUser,
+    text: str,
+    source: str,
+):
     category = user.active_category or "other"
     value, value_secondary = None, None
 
+    # Секретарь сам понимает явную фразу о давлении,
+    # даже если пользователь заранее не открывал раздел "Давление".
+    systolic, diastolic = extract_pressure(text)
+
+    pressure_intent = (
+        systolic is not None
+        and (
+            "давлен" in text.lower()
+            or category == "pressure"
+        )
+    )
+
+    if pressure_intent:
+        pulse = extract_pulse(text)
+
+        entry, task = await save_pressure_and_complete_task(
+            user=user,
+            text=text,
+            source=source,
+            systolic=systolic,
+            diastolic=diastolic,
+            pulse=pulse,
+        )
+
+        reply = f"✅ Давление записано: {int(systolic)}/{int(diastolic)}"
+
+        if pulse is not None:
+            reply += f", пульс {pulse}"
+
+        if task:
+            reply += "\n✅ Задача на сегодня выполнена."
+
+        await message.answer(reply)
+        return
+
     if category == "weight":
         value = extract_weight(text)
+
     elif category == "pressure":
         value, value_secondary = extract_pressure(text)
 
-    await save_entry(user, text, source=source, category=category, value=value, value_secondary=value_secondary)
+    await save_entry(
+        user,
+        text,
+        source=source,
+        category=category,
+        value=value,
+        value_secondary=value_secondary,
+    )
 
     label = CATEGORY_LABELS.get(category, "Другое")
     reply = f"✅ Записал в «{label}»: {text}"
+
     if category == "weight" and value is None:
         reply += "\n⚠️ Не смог распознать число веса — на календаре записи без графика."
+
     elif category == "pressure" and value is None:
         reply += "\n⚠️ Не смог распознать давление (жду формат вроде «120 на 80»)."
 
     await message.answer(reply)
-
 
 @router.message(F.photo)
 async def handle_photo(message: Message, bot):

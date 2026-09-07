@@ -32,6 +32,26 @@ def extract_pressure(text: str):
             return top, bottom
     return None, None
 
+def extract_pulse(text: str):
+    """
+    Ищет пульс в тексте:
+    'пульс 65', 'пульс: 65', 'ЧСС 68'.
+    """
+    match = re.search(
+        r"(?:пульс|чсс)\s*[:\-]?\s*(\d{2,3})",
+        text.lower(),
+    )
+
+    if not match:
+        return None
+
+    pulse = int(match.group(1))
+
+    if 30 <= pulse <= 220:
+        return pulse
+
+    return None
+
 
 def parse_single_time(text: str):
     """Разбирает одно время вида '21:00' или '9:5'. Возвращает 'HH:MM' или None."""
