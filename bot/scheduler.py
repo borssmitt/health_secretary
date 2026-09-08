@@ -46,13 +46,21 @@ def get_due_medications():
     today = now.date()
 
     due = []
-    for med in Medication.objects.filter(active=True, user__is_blocked=False):
+
+    for med in Medication.objects.filter(
+        active=True,
+        user__is_blocked=False,
+    ).select_related("user"):
         if med.time.hour == current_time.hour and med.time.minute == current_time.minute:
-            already_sent = ReminderLog.objects.filter(medication=med, date=today).exists()
+            already_sent = ReminderLog.objects.filter(
+                medication=med,
+                date=today,
+            ).exists()
+
             if not already_sent:
                 due.append(med)
-    return due
 
+    return due
 
 @sync_to_async
 def mark_sent(med):
@@ -80,10 +88,15 @@ async def check_and_send_reminders(bot):
             await mark_sent(med)
         except TelegramForbiddenError:
             await mark_user_blocked(med.user.telegram_id)
-            print(f"Пользователь {med.user.telegram_id} заблокировал бота — отмечено, пропускаю дальнейшие напоминания.")
+            print(
+                f"Пользователь {med.user.telegram_id} заблокировал бота — "
+                f"отмечено, пропускаю дальнейшие напоминания."
+            )
         except Exception as e:
-            print(f"Не удалось отправить напоминание {med}: {e}")
-
+            print(
+                f"Не удалось отправить напоминание "
+                f"med_id={med.id}, name={med.name!r}, user_id={med.user_id}: {e}"
+            )
 
 def start_scheduler(bot):
     scheduler = AsyncIOScheduler()
