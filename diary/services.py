@@ -1,9 +1,15 @@
 from datetime import datetime, timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
-from .models import PlanItem, DailyTask, TelegramUser
-
+from .models import (
+    DailyTask,
+    Medication,
+    PlanItem,
+    ReminderLog,
+    TelegramUser,
+)
 
 def plan_item_matches_date(plan_item: PlanItem, target_date) -> bool:
     if not plan_item.active:
@@ -172,3 +178,134 @@ def skip_daily_task(task: DailyTask):
     )
 
     return task
+
+def ensure_medication_plan_item(medication: Medication) -> PlanItem:
+    """
+    Возвращает PlanItem, связанный с Medication.
+
+    Старый Medication пока остаётся источником расписания.
+    PlanItem нужен Daily Engine для формирования задач на день.
+    """
+
+    plan_item = (
+        PlanItem.objects
+        .filter(
+            user=medication.user,
+            kind="medication",
+            config__medication_id=medication.id,
+        )
+        .order_by("id")
+        .first()
+    )
+
+    title = f"💊 {medication.name}"
+
+    config = {
+        "medication_id": medication.id,
+    }
+
+    if medication.dosage:
+        config["dosage"] = medication.dosage
+
+    if plan_item is None:
+        return PlanItem.objects.create(
+            user=medication.user,
+            kind="medication",
+            title=title,
+            time=medication.time,
+            weekdays=[],
+            active=medication.active,
+            reminder_mode="none",
+            config=config,
+        )
+
+    changed_fields = []
+
+    if plan_item.title != title:
+        plan_item.title = title
+        changed_fields.append("title")
+
+    if plan_item.time != medication.time:
+        plan_item.time = medication.time
+        changed_fields.append("time")
+
+    if plan_item.active != medication.active:
+        plan_item.active = medication.active
+        changed_fields.append("active")
+
+    if plan_item.config != config:
+        plan_item.config = config
+        changed_fields.append("config")
+
+    if changed_fields:
+        changed_fields.append("updated_at")
+        plan_item.save(update_fields=changed_fields)
+
+    return plan_item
+
+
+@transaction.atomic
+def mark_medication_taken(
+    *,
+    user: TelegramUser,
+    medication_id: int,
+    target_date,
+):
+    """
+    Фиксирует реальный приём лекарства одновременно
+    в старой системе ReminderLog и в Daily Engine.
+    """
+
+    medication = (
+        Medication.objects
+        .select_for_update()
+        .get(
+            id=medication_id,
+            user=user,
+        )
+    )
+
+    plan_item = ensure_medication_plan_item(medication)
+
+    generate_daily_tasks_for_user(
+        user=user,
+        target_date=target_date,
+    )
+
+    task = (
+        DailyTask.objects
+        .select_for_update()
+        .get(
+            user=user,
+            plan_item=plan_item,
+            date=target_date,
+        )
+    )
+
+    taken_at = timezone.now()
+
+    reminder_log, _ = ReminderLog.objects.get_or_create(
+        medication=medication,
+        date=target_date,
+    )
+
+    reminder_log.taken = True
+    reminder_log.taken_at = taken_at
+    reminder_log.save(
+        update_fields=[
+            "taken",
+            "taken_at",
+        ]
+    )
+
+    complete_daily_task(
+        task,
+        result_data={
+            "medication_id": medication.id,
+            "medication_name": medication.name,
+            "dosage": medication.dosage or "",
+            "taken_at": taken_at.isoformat(),
+        },
+    )
+
+    return reminder_log, task

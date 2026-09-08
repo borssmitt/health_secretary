@@ -1433,23 +1433,52 @@ async def medsetup_got_time(message: Message, state: FSMContext, bot):
 
 @router.callback_query(F.data.startswith("medtaken:"))
 async def handle_med_taken(callback: CallbackQuery):
-    _, med_id, date_str = callback.data.split(":")
+    from datetime import date
 
-    @sync_to_async
-    def _mark():
-        log, _ = ReminderLog.objects.get_or_create(medication_id=int(med_id), date=date_str)
-        log.taken = True
-        log.taken_at = timezone.now()
-        log.save(update_fields=["taken", "taken_at"])
+    from diary.models import DailyTask, Medication
+    from diary.services import mark_medication_taken
 
-    await _mark()
+    try:
+        _, med_id, date_str = callback.data.split(":")
+        medication_id = int(med_id)
+        target_date = date.fromisoformat(date_str)
+    except (ValueError, AttributeError):
+        await callback.answer("Некорректные данные", show_alert=True)
+        return
+
+    user = await get_or_create_user(callback.from_user)
+
+    try:
+        reminder_log, task = await sync_to_async(
+            mark_medication_taken,
+            thread_sensitive=True,
+        )(
+            user=user,
+            medication_id=medication_id,
+            target_date=target_date,
+        )
+    except Medication.DoesNotExist:
+        await callback.answer(
+            "Это лекарство не найдено.",
+            show_alert=True,
+        )
+        return
+    except DailyTask.DoesNotExist:
+        await callback.answer(
+            "Не удалось найти задачу приёма.",
+            show_alert=True,
+        )
+        return
+
     await callback.answer("Отмечено ✅")
+
     try:
         await callback.message.edit_reply_markup(reply_markup=None)
-        await callback.message.answer("✅ Приём отмечен, зачтено в недельную сводку.")
+        await callback.message.answer(
+            "✅ Приём отмечен, задача на сегодня выполнена."
+        )
     except Exception:
         pass
-
 
 # ---------- голос, текст, фото — обычные записи ----------
 
