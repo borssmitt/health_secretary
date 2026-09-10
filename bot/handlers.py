@@ -672,11 +672,22 @@ async def cmd_add_med(message: Message):
     dosage = args[1].split(time_str)[1].strip() if len(args[1].split(time_str)) > 1 else ""
 
     from diary.models import Medication
+    from diary.services import sync_medication_plan
 
     @sync_to_async
     def _create():
         hh, mm = map(int, time_str.split(":"))
-        return Medication.objects.create(user=user, name=name, dosage=dosage, time=f"{hh:02d}:{mm:02d}:00")
+
+        med = Medication.objects.create(
+            user=user,
+            name=name,
+            dosage=dosage,
+            time=f"{hh:02d}:{mm:02d}:00",
+        )
+
+        sync_medication_plan(med)
+
+        return med
 
     try:
         await _create()
@@ -1414,9 +1425,20 @@ async def medsetup_got_time(message: Message, state: FSMContext, bot):
 
     @sync_to_async
     def _create_all():
+        from diary.services import sync_medication_plan
+
         created = []
+
         for t in valid_times:
-            created.append(Medication.objects.create(user=user, name=name, time=f"{t}:00"))
+            med = Medication.objects.create(
+                user=user,
+                name=name,
+                time=f"{t}:00",
+            )
+
+            sync_medication_plan(med)
+            created.append(med)
+
         return created
 
     await _create_all()

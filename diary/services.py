@@ -11,6 +11,7 @@ from .models import (
     TelegramUser,
 )
 
+
 def plan_item_matches_date(plan_item: PlanItem, target_date) -> bool:
     if not plan_item.active:
         return False
@@ -179,6 +180,7 @@ def skip_daily_task(task: DailyTask):
 
     return task
 
+
 def ensure_medication_plan_item(medication: Medication) -> PlanItem:
     """
     Возвращает PlanItem, связанный с Medication.
@@ -240,6 +242,69 @@ def ensure_medication_plan_item(medication: Medication) -> PlanItem:
     if changed_fields:
         changed_fields.append("updated_at")
         plan_item.save(update_fields=changed_fields)
+
+    return plan_item
+
+
+@transaction.atomic
+def sync_medication_plan(medication: Medication) -> PlanItem:
+    """
+    Синхронизирует Medication с Daily Engine.
+
+    При создании или изменении лекарства:
+    - создаёт или обновляет PlanItem;
+    - создаёт DailyTask на сегодня;
+    - обновляет сегодняшнюю незавершённую задачу;
+    - при деактивации отменяет сегодняшнюю незавершённую задачу.
+    """
+
+    plan_item = ensure_medication_plan_item(medication)
+    today = timezone.localdate()
+
+    if not medication.active:
+        DailyTask.objects.filter(
+            user=medication.user,
+            plan_item=plan_item,
+            date=today,
+            status__in=["planned", "due", "overdue"],
+        ).update(status="cancelled")
+
+        return plan_item
+
+    generate_daily_tasks_for_user(
+        user=medication.user,
+        target_date=today,
+    )
+
+    task = DailyTask.objects.filter(
+        user=medication.user,
+        plan_item=plan_item,
+        date=today,
+    ).first()
+
+    if task and task.status not in ("completed", "skipped", "cancelled"):
+        planned_at = timezone.make_aware(
+            datetime.combine(today, medication.time),
+            timezone.get_current_timezone(),
+        )
+
+        changed_fields = []
+
+        if task.title != plan_item.title:
+            task.title = plan_item.title
+            changed_fields.append("title")
+
+        if task.kind != "medication":
+            task.kind = "medication"
+            changed_fields.append("kind")
+
+        if task.planned_at != planned_at:
+            task.planned_at = planned_at
+            changed_fields.append("planned_at")
+
+        if changed_fields:
+            changed_fields.append("updated_at")
+            task.save(update_fields=changed_fields)
 
     return plan_item
 
