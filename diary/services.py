@@ -289,6 +289,11 @@ def mark_medication_taken(
         date=target_date,
     )
 
+    # Повторное нажатие "Принял" ничего не меняет.
+    # Сохраняем первоначальное фактическое время приёма.
+    if reminder_log.taken and task.status == "completed":
+        return reminder_log, task
+
     reminder_log.taken = True
     reminder_log.taken_at = taken_at
     reminder_log.save(
