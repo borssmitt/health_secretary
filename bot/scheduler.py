@@ -69,6 +69,13 @@ def mark_sent(med):
 
 async def check_and_send_reminders(bot):
     due = await get_due_medications()
+    now = _local_now()
+    print(
+        f"[scheduler] medication check "
+        f"{now.strftime('%Y-%m-%d %H:%M:%S')} "
+        f"due={len(due)}",
+        flush=True,
+    )
     for med in due:
         try:
             # звуковой сигнал — отдельным голосовым сообщением, привлекает внимание
