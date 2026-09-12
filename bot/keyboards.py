@@ -126,6 +126,68 @@ def med_taken_keyboard(
         ]
     )
 
+def medication_list_keyboard(medications) -> InlineKeyboardMarkup:
+    """Список лекарств с удалением каждого и очисткой всего списка."""
+    rows = []
+
+    for medication in medications:
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"🗑 {medication.name} — {medication.time:%H:%M}",
+                    callback_data=f"meddelete:ask:{medication.id}",
+                )
+            ]
+        )
+
+    if medications:
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🧹 Удалить все лекарства",
+                    callback_data="meddeleteall:ask",
+                )
+            ]
+        )
+
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def medication_delete_confirm_keyboard(
+    medication_id: int,
+) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="✅ Удалить",
+                    callback_data=f"meddelete:confirm:{medication_id}",
+                ),
+                InlineKeyboardButton(
+                    text="❌ Отмена",
+                    callback_data="meddelete:cancel",
+                ),
+            ]
+        ]
+    )
+
+
+def medication_delete_all_confirm_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🗑 Да, удалить всё",
+                    callback_data="meddeleteall:confirm",
+                ),
+                InlineKeyboardButton(
+                    text="❌ Отмена",
+                    callback_data="meddelete:cancel",
+                ),
+            ]
+        ]
+    )
+
 
 def scale_keyboard(prefix: str) -> InlineKeyboardMarkup:
     """

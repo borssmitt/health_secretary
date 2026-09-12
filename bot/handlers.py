@@ -33,6 +33,9 @@ from .calories import calculate_targets, GOAL_LABELS
 from .consultant import build_user_summary, get_consultant_response
 from .medication_parser import parse_medication_command
 from .keyboards import (
+    medication_list_keyboard,
+    medication_delete_confirm_keyboard,
+    medication_delete_all_confirm_keyboard,
     main_keyboard,
     calendar_categories_keyboard,
     medicine_extra_keyboard,
@@ -704,21 +707,282 @@ async def cmd_add_med(message: Message):
 @router.message(Command("meds"))
 async def cmd_meds(message: Message):
     user = await get_or_create_user(message.from_user)
-    from diary.models import Medication
 
     @sync_to_async
     def _get():
-        return list(Medication.objects.filter(user=user, active=True).order_by("time"))
+        return list(
+            Medication.objects
+            .filter(user=user, active=True)
+            .order_by("time", "id")
+        )
 
     meds = await _get()
-    if not meds:
-        await message.answer("Список плановых напоминаний пуст. Добавь через /add_med")
-        return
-    lines = ["💊 Плановые напоминания:\n"]
-    for m in meds:
-        lines.append(f"  {m.time.strftime('%H:%M')} — {m.name}" + (f" ({m.dosage})" if m.dosage else ""))
-    await message.answer("\n".join(lines))
 
+    if not meds:
+        await message.answer(
+            "💊 Список лекарств пуст.\n\n"
+            "Добавь лекарство голосом или через /add_med."
+        )
+        return
+
+    lines = ["💊 Мои лекарства:\n"]
+
+    for index, med in enumerate(meds, start=1):
+        line = f"{index}. {med.name}"
+
+        if med.dosage:
+            line += f" — {med.dosage}"
+
+        line += f"\n   🕐 {med.time:%H:%M}"
+
+        lines.append(line)
+
+    await message.answer(
+        "\n\n".join(lines),
+        reply_markup=medication_list_keyboard(meds),
+    )
+
+@router.callback_query(F.data.startswith("meddelete:ask:"))
+async def handle_med_delete_ask(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+
+    try:
+        medication_id = int(callback.data.split(":")[-1])
+    except (ValueError, AttributeError):
+        await callback.answer("Некорректные данные", show_alert=True)
+        return
+
+    @sync_to_async
+    def _get_medication():
+        return (
+            Medication.objects
+            .filter(
+                id=medication_id,
+                user=user,
+                active=True,
+            )
+            .first()
+        )
+
+    medication = await _get_medication()
+
+    if medication is None:
+        await callback.answer(
+            "Лекарство уже удалено или не найдено.",
+            show_alert=True,
+        )
+        return
+
+    await callback.answer()
+
+    await callback.message.answer(
+        f"Удалить «{medication.name}» "
+        f"({medication.time:%H:%M})?",
+        reply_markup=medication_delete_confirm_keyboard(
+            medication.id
+        ),
+    )
+
+
+@router.callback_query(F.data.startswith("meddelete:confirm:"))
+async def handle_med_delete_confirm(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+
+    try:
+        medication_id = int(callback.data.split(":")[-1])
+    except (ValueError, AttributeError):
+        await callback.answer("Некорректные данные", show_alert=True)
+        return
+
+    @sync_to_async
+    @transaction.atomic
+    def _delete():
+        medication = (
+            Medication.objects
+            .select_for_update()
+            .filter(
+                id=medication_id,
+                user=user,
+            )
+            .first()
+        )
+
+        if medication is None:
+            return None
+
+        from diary.models import DailyTask, PlanItem
+
+        plan_item = (
+            PlanItem.objects
+            .filter(
+                user=user,
+                kind="medication",
+                config__medication_id=medication.id,
+            )
+            .order_by("id")
+            .first()
+        )
+
+        if plan_item is not None:
+            DailyTask.objects.filter(
+                user=user,
+                plan_item=plan_item,
+                status__in=[
+                    "planned",
+                    "due",
+                    "overdue",
+                ],
+            ).update(
+                status="cancelled",
+                result_data={
+                    "cancel_reason": "medication_deleted",
+                },
+            )
+
+            plan_item.delete()
+
+        name = medication.name
+        medication.delete()
+
+        return name
+
+    name = await _delete()
+
+    if name is None:
+        await callback.answer(
+            "Лекарство уже удалено.",
+            show_alert=True,
+        )
+        return
+
+    await callback.answer("Удалено")
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=None
+        )
+    except Exception:
+        pass
+
+    await callback.message.answer(
+        f"🗑 «{name}» удалено из списка."
+    )
+
+
+@router.callback_query(F.data == "meddeleteall:ask")
+async def handle_med_delete_all_ask(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+
+    @sync_to_async
+    def _count():
+        return Medication.objects.filter(
+            user=user,
+            active=True,
+        ).count()
+
+    count = await _count()
+
+    if count == 0:
+        await callback.answer(
+            "Список уже пуст.",
+            show_alert=True,
+        )
+        return
+
+    await callback.answer()
+
+    await callback.message.answer(
+        f"⚠️ Удалить все лекарства?\n\n"
+        f"Сейчас в списке: {count}.",
+        reply_markup=medication_delete_all_confirm_keyboard(),
+    )
+
+
+@router.callback_query(F.data == "meddeleteall:confirm")
+async def handle_med_delete_all_confirm(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+
+    @sync_to_async
+    @transaction.atomic
+    def _delete_all():
+        from diary.models import DailyTask, PlanItem
+
+        medications = list(
+            Medication.objects
+            .select_for_update()
+            .filter(user=user)
+        )
+
+        medication_ids = [m.id for m in medications]
+
+        if not medication_ids:
+            return 0
+
+        plan_items = list(
+            PlanItem.objects.filter(
+                user=user,
+                kind="medication",
+                config__medication_id__in=medication_ids,
+            )
+        )
+
+        plan_item_ids = [p.id for p in plan_items]
+
+        if plan_item_ids:
+            DailyTask.objects.filter(
+                user=user,
+                plan_item_id__in=plan_item_ids,
+                status__in=[
+                    "planned",
+                    "due",
+                    "overdue",
+                ],
+            ).update(
+                status="cancelled",
+                result_data={
+                    "cancel_reason": "all_medications_deleted",
+                },
+            )
+
+            PlanItem.objects.filter(
+                id__in=plan_item_ids
+            ).delete()
+
+        count = len(medications)
+
+        Medication.objects.filter(
+            id__in=medication_ids
+        ).delete()
+
+        return count
+
+    count = await _delete_all()
+
+    await callback.answer("Готово")
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=None
+        )
+    except Exception:
+        pass
+
+    await callback.message.answer(
+        f"🧹 Список лекарств очищен.\n"
+        f"Удалено записей: {count}."
+    )
+
+
+@router.callback_query(F.data == "meddelete:cancel")
+async def handle_med_delete_cancel(callback: CallbackQuery):
+    await callback.answer("Отменено")
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=None
+        )
+    except Exception:
+        pass
 
 # ---------- нажатия на кнопки разделов ----------
 
