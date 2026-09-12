@@ -115,18 +115,24 @@ def _extract_numeric_times(text: str) -> list[str]:
     9:30
     21-15
     8.45
+    15 часов 20 минут
+    15 часов 20
     """
+
     times = []
 
-    pattern = re.compile(
+    # Форматы с разделителями:
+    # 15:20, 15-20, 15.20
+    separated_pattern = re.compile(
         r"(?<!\d)"
         r"([01]?\d|2[0-3])"
         r"\s*[:.-]\s*"
-        r"([0-5]\d)"
-        r"(?!\d)"
+        r"([0-5]?\d)"
+        r"(?!\d)",
+        re.IGNORECASE,
     )
 
-    for match in pattern.finditer(text):
+    for match in separated_pattern.finditer(text):
         hour = int(match.group(1))
         minute = int(match.group(2))
 
@@ -135,8 +141,29 @@ def _extract_numeric_times(text: str) -> list[str]:
         if value and value not in times:
             times.append(value)
 
-    return times
+    # Голосовая транскрипция:
+    # "15 часов 20 минут"
+    # "15 часов 20"
+    spoken_pattern = re.compile(
+        r"(?<!\d)"
+        r"([01]?\d|2[0-3])"
+        r"\s*(?:часов|часа|час)\b"
+        r"(?:\s+([0-5]?\d)"
+        r"(?:\s*(?:минута|минуты|минут))?)?"
+        r"(?!\d)",
+        re.IGNORECASE,
+    )
 
+    for match in spoken_pattern.finditer(text):
+        hour = int(match.group(1))
+        minute = int(match.group(2) or 0)
+
+        value = _format_time(hour, minute)
+
+        if value and value not in times:
+            times.append(value)
+
+    return times
 
 def _extract_hour_after_v(text: str) -> list[str]:
     """
@@ -159,15 +186,18 @@ def _extract_hour_after_v(text: str) -> list[str]:
 
         # Не считаем "в 21" отдельным временем,
         # если дальше идёт ":30", "-30" или ".30".
-        tail = text[match.end():match.end() + 2]
+        tail = text[match.end():match.end() + 25]
 
-        if (
-            tail.startswith(":")
-            or tail.startswith("-")
-            or tail.startswith(".")
+# Не считаем "в 15" отдельным временем,
+# если дальше идёт более полное выражение:
+# "в 15:20"
+# "в 15 часов 20 минут"
+        if re.match(
+            r"\s*(?:[:.-]|(?:часов|часа|час)\b)",
+            tail,
+            re.IGNORECASE,
         ):
             continue
-
         value = _format_time(hour)
 
         if value and value not in times:
@@ -272,12 +302,12 @@ def _remove_time_expressions(text: str) -> str:
 
     cleaned = text
 
-    # "в 21:30", "в 8-00", "21:30"
+    # "в 21:30", "в 8-00", "21:30", "15.20"
     cleaned = re.sub(
         r"\bв\s+"
         r"([01]?\d|2[0-3])"
         r"\s*[:.-]\s*"
-        r"([0-5]\d)"
+        r"([0-5]?\d)"
         r"\b",
         " ",
         cleaned,
@@ -288,10 +318,26 @@ def _remove_time_expressions(text: str) -> str:
         r"(?<!\d)"
         r"([01]?\d|2[0-3])"
         r"\s*[:.-]\s*"
-        r"([0-5]\d)"
+        r"([0-5]?\d)"
         r"(?!\d)",
         " ",
         cleaned,
+        flags=re.IGNORECASE,
+    )
+
+    # Голосовые варианты:
+    # "15 часов 20 минут"
+    # "15 часов 20"
+    # "в 15 часов 20 минут"
+    cleaned = re.sub(
+        r"\b(?:в\s+)?"
+        r"([01]?\d|2[0-3])"
+        r"\s*(?:часов|часа|час)\b"
+        r"(?:\s+([0-5]?\d)"
+        r"(?:\s*(?:минут|минуты|минута))?)?",
+        " ",
+        cleaned,
+        flags=re.IGNORECASE,
     )
 
     # "в 9", "в 21"
@@ -317,7 +363,6 @@ def _remove_time_expressions(text: str) -> str:
 
     return cleaned
 
-
 def _cleanup_medication_name(text: str) -> str:
     """
     Удаляет оставшиеся служебные слова после
@@ -325,6 +370,20 @@ def _cleanup_medication_name(text: str) -> str:
     """
 
     cleaned = text
+
+    cleaned = re.sub(
+        r"\b("
+        r"сегодня|"
+        r"завтра|"
+        r"ежедневно|"
+        r"каждый\s+день|"
+        r"каждое\s+утро|"
+        r"каждый\s+вечер"
+        r")\b",
+        " ",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
 
     cleaned = re.sub(
         r"\b("
