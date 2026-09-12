@@ -17,5 +17,16 @@ urlpatterns = [
     path("feedback/", views.feedback_view, name="feedback"),
     path("api/activity/sync/", views.sync_activity, name="sync_activity"),
     path("api/activity/today/", views.activity_today, name="activity_today"),
+    # Telegram Mini App
+    path(
+        "telegram/today/",
+        views.telegram_today,
+        name="telegram_today",
+    ),
+    path(
+        "api/telegram/today/",
+        views.telegram_today_api,
+        name="telegram_today_api",
+    ),
     path("health/", views.health, name="health"),
 ]

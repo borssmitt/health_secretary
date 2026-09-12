@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Сегодня — Health Secretary</title>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+
+<body>
+    <h1>Health Secretary</h1>
+    <h2>Сегодня</h2>
+
+    <div id="status">
+        Загрузка...
+    </div>
+
+    <pre id="data"></pre>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+
+        tg.ready();
+        tg.expand();
+
+        async function loadToday() {
+            const status = document.getElementById("status");
+            const data = document.getElementById("data");
+
+            if (!tg.initData) {
+                status.textContent =
+                    "Откройте эту страницу из Telegram.";
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    "/api/telegram/today/",
+                    {
+                        headers: {
+                            "X-Telegram-Init-Data": tg.initData
+                        }
+                    }
+                );
+
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    status.textContent =
+                        payload.error || "Ошибка загрузки.";
+                    return;
+                }
+
+                status.textContent = "Данные загружены";
+
+                data.textContent = JSON.stringify(
+                    payload,
+                    null,
+                    2
+                );
+            } catch (error) {
+                status.textContent =
+                    "Не удалось загрузить данные.";
+            }
+        }
+
+        loadToday();
+    </script>
+</body>
+</html>

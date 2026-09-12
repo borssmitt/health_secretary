@@ -1,7 +1,9 @@
 import base64
+import hashlib
+import hmac
 import io
 import json
-
+import time
 import qrcode
 from django.conf import settings
 from django.contrib.auth import login, logout
@@ -12,7 +14,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -20,7 +22,10 @@ from django.views.decorators.http import require_POST
 from .forms import RegisterForm, EmailLoginForm, FeedbackForm
 from .models import TelegramLinkToken, Feedback, UserProfile
 from diary.models import TelegramUser, DailyActivity
-
+from diary.services import (
+    get_effective_task_status,
+    get_or_generate_daily_tasks,
+)
 
 def _make_qr_data_uri(url: str) -> str:
     """Генерирует QR-код в цветах бренда и отдаёт как data URI для <img src>."""
@@ -221,6 +226,203 @@ def activity_today(request):
         "calories_burned": activity.calories_burned if activity else None,
         "distance_km": activity.distance_km if activity else None,
     })
+
+def _validate_telegram_init_data(init_data: str):
+    """
+    Проверяет initData, переданный Telegram Mini App.
+
+    Возвращает словарь Telegram user при успешной проверке.
+    При ошибке возвращает None.
+    """
+    if not init_data or not settings.TELEGRAM_BOT_TOKEN:
+        return None
+
+    try:
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
+    except ValueError:
+        return None
+
+    received_hash = pairs.pop("hash", None)
+
+    if not received_hash:
+        return None
+
+    data_check_string = "\n".join(
+        f"{key}={value}"
+        for key, value in sorted(pairs.items())
+    )
+
+    secret_key = hmac.new(
+        b"WebAppData",
+        settings.TELEGRAM_BOT_TOKEN.encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+
+    calculated_hash = hmac.new(
+        secret_key,
+        data_check_string.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+    if not hmac.compare_digest(calculated_hash, received_hash):
+        return None
+
+    try:
+        auth_date = int(pairs.get("auth_date", "0"))
+    except (TypeError, ValueError):
+        return None
+
+    # Не принимаем слишком старые данные авторизации.
+    # 1 час для Mini App более чем достаточно.
+    if auth_date <= 0 or abs(int(time.time()) - auth_date) > 3600:
+        return None
+
+    raw_user = pairs.get("user")
+
+    if not raw_user:
+        return None
+
+    try:
+        telegram_user = json.loads(raw_user)
+    except (TypeError, json.JSONDecodeError):
+        return None
+
+    if not isinstance(telegram_user, dict):
+        return None
+
+    if not telegram_user.get("id"):
+        return None
+
+    return telegram_user
+
+def telegram_today(request):
+    """
+    HTML-оболочка Telegram Mini App.
+    Реальные пользовательские данные загружаются через
+    telegram_today_api после проверки Telegram initData.
+    """
+    return render(
+        request,
+        "webapp/telegram/today.html",
+    )
+
+
+def telegram_today_api(request):
+    """
+    Данные экрана «Сегодня» для Telegram Mini App.
+    """
+
+    if request.method != "GET":
+        return JsonResponse(
+            {"error": "Метод не поддерживается"},
+            status=405,
+        )
+
+    init_data = request.headers.get(
+        "X-Telegram-Init-Data",
+        "",
+    )
+
+    telegram_data = _validate_telegram_init_data(init_data)
+
+    if telegram_data is None:
+        return JsonResponse(
+            {"error": "Неверные Telegram initData"},
+            status=401,
+        )
+
+    try:
+        telegram_id = int(telegram_data["id"])
+    except (TypeError, ValueError, KeyError):
+        return JsonResponse(
+            {"error": "Некорректный Telegram user"},
+            status=401,
+        )
+
+    try:
+        user = TelegramUser.objects.get(
+            telegram_id=telegram_id,
+        )
+    except TelegramUser.DoesNotExist:
+        return JsonResponse(
+            {"error": "Пользователь Health Secretary не найден"},
+            status=404,
+        )
+
+    today = timezone.localdate()
+    now = timezone.now()
+
+    tasks = list(
+        get_or_generate_daily_tasks(
+            user=user,
+            target_date=today,
+        ).select_related("plan_item")
+    )
+
+    task_items = []
+
+    completed_count = 0
+    active_count = 0
+
+    for task in tasks:
+        status = get_effective_task_status(
+            task,
+            now=now,
+        )
+
+        if status == "completed":
+            completed_count += 1
+
+        if status != "cancelled":
+            active_count += 1
+
+        task_items.append(
+            {
+                "id": task.id,
+                "kind": task.kind,
+                "title": task.title,
+                "time": timezone.localtime(
+                    task.planned_at
+                ).strftime("%H:%M"),
+                "status": status,
+            }
+        )
+
+    activity = DailyActivity.objects.filter(
+        user=user,
+        date=today,
+    ).first()
+
+    return JsonResponse(
+        {
+            "date": today.isoformat(),
+            "user": {
+                "telegram_id": user.telegram_id,
+                "first_name": telegram_data.get(
+                    "first_name",
+                    "",
+                ),
+            },
+            "summary": {
+                "completed": completed_count,
+                "total": active_count,
+            },
+            "activity": {
+                "steps": activity.steps if activity else 0,
+                "calories_burned": (
+                    activity.calories_burned
+                    if activity
+                    else None
+                ),
+                "distance_km": (
+                    activity.distance_km
+                    if activity
+                    else None
+                ),
+            },
+            "tasks": task_items,
+        }
+    )
 
 def health(request):
     return JsonResponse({"status": "ok"})
