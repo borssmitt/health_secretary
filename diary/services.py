@@ -305,10 +305,30 @@ def sync_medication_plan(medication: Medication) -> PlanItem:
     - создаёт или обновляет PlanItem;
     - создаёт DailyTask на сегодня;
     - обновляет сегодняшнюю незавершённую задачу;
+    - не отправляет задним числом напоминание за уже прошедшее
+      сегодня время при новом или изменённом расписании;
     - при деактивации отменяет сегодняшнюю незавершённую задачу;
     - при повторной активации восстанавливает задачу, если она была
       отменена именно из-за деактивации лекарства.
     """
+
+    existing_plan_item = (
+        PlanItem.objects
+        .filter(
+            user=medication.user,
+            kind="medication",
+            config__medication_id=medication.id,
+        )
+        .order_by("id")
+        .first()
+    )
+
+    plan_was_new = existing_plan_item is None
+    previous_time = (
+        existing_plan_item.time
+        if existing_plan_item is not None
+        else None
+    )
 
     plan_item = ensure_medication_plan_item(medication)
     today = timezone.localdate()
@@ -355,6 +375,34 @@ def sync_medication_plan(medication: Medication) -> PlanItem:
         timezone.get_current_timezone(),
     )
 
+    schedule_changed = (
+        plan_was_new
+        or previous_time != medication.time
+    )
+
+    if (
+        schedule_changed
+        and planned_at < timezone.now()
+        and task.status not in ("completed", "skipped", "cancelled")
+    ):
+        result_data = dict(task.result_data or {})
+        result_data["skip_reason"] = "schedule_created_after_planned_time"
+
+        task.status = "skipped"
+        task.skipped_at = timezone.now()
+        task.result_data = result_data
+
+        task.save(
+            update_fields=[
+                "status",
+                "skipped_at",
+                "result_data",
+                "updated_at",
+            ]
+        )
+
+        return plan_item
+
     changed_fields = []
 
     if (
@@ -392,6 +440,60 @@ def sync_medication_plan(medication: Medication) -> PlanItem:
         task.save(update_fields=changed_fields)
 
     return plan_item
+
+
+@transaction.atomic
+def snooze_medication_task(
+    *,
+    user: TelegramUser,
+    medication_id: int,
+    target_date,
+    minutes: int = 10,
+):
+    """
+    Откладывает следующее напоминание о лекарстве.
+    Сама задача остаётся невыполненной.
+    """
+    medication = Medication.objects.get(
+        id=medication_id,
+        user=user,
+    )
+
+    plan_item = ensure_medication_plan_item(medication)
+
+    generate_daily_tasks_for_user(
+        user=user,
+        target_date=target_date,
+    )
+
+    task = (
+        DailyTask.objects
+        .select_for_update()
+        .get(
+            user=user,
+            plan_item=plan_item,
+            date=target_date,
+        )
+    )
+
+    if task.status in ("completed", "skipped", "cancelled"):
+        return task
+
+    snoozed_until = timezone.now() + timedelta(minutes=minutes)
+
+    result_data = dict(task.result_data or {})
+    result_data["snoozed_until"] = snoozed_until.isoformat()
+    result_data["snooze_minutes"] = minutes
+
+    task.result_data = result_data
+    task.save(
+        update_fields=[
+            "result_data",
+            "updated_at",
+        ]
+    )
+
+    return task
 
 
 @transaction.atomic

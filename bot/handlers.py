@@ -1724,6 +1724,66 @@ async def handle_medication_proposal_cancel(
     )
 
 
+@router.callback_query(F.data.startswith("medsnooze:"))
+async def handle_med_snooze(callback: CallbackQuery):
+    from datetime import date
+
+    from diary.models import DailyTask, Medication
+    from diary.services import snooze_medication_task
+
+    try:
+        _, med_id, date_str = callback.data.split(":")
+        medication_id = int(med_id)
+        target_date = date.fromisoformat(date_str)
+    except (ValueError, AttributeError):
+        await callback.answer(
+            "Некорректные данные",
+            show_alert=True,
+        )
+        return
+
+    user = await get_or_create_user(callback.from_user)
+
+    try:
+        task = await sync_to_async(
+            snooze_medication_task,
+            thread_sensitive=True,
+        )(
+            user=user,
+            medication_id=medication_id,
+            target_date=target_date,
+            minutes=10,
+        )
+    except Medication.DoesNotExist:
+        await callback.answer(
+            "Это лекарство не найдено.",
+            show_alert=True,
+        )
+        return
+    except DailyTask.DoesNotExist:
+        await callback.answer(
+            "Не удалось найти задачу приёма.",
+            show_alert=True,
+        )
+        return
+
+    if task.status in ("completed", "skipped", "cancelled"):
+        await callback.answer(
+            "Эта задача уже закрыта.",
+            show_alert=True,
+        )
+        return
+
+    await callback.answer("⏰ Отложено на 10 минут")
+
+    try:
+        await callback.message.answer(
+            "⏰ Хорошо. Напомню ещё раз через 10 минут."
+        )
+    except Exception:
+        pass
+
+
 @router.callback_query(F.data.startswith("medtaken:"))
 async def handle_med_taken(callback: CallbackQuery):
     from datetime import date

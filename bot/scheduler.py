@@ -13,10 +13,8 @@ DailyTask.last_reminded_at
 """
 
 from datetime import timedelta
-from pathlib import Path
 
 from aiogram.exceptions import TelegramForbiddenError
-from aiogram.types import FSInputFile
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from asgiref.sync import sync_to_async
 from django.db import transaction
@@ -34,8 +32,6 @@ from diary.services import sync_medication_plan
 
 from .keyboards import med_taken_keyboard
 
-
-BEEP_PATH = Path(__file__).resolve().parent / "assets" / "beep.ogg"
 
 
 @sync_to_async
@@ -105,6 +101,25 @@ def _medication_task_should_remind(task, now):
 
     if now < task.planned_at:
         return False
+
+    result_data = task.result_data or {}
+    snoozed_until_raw = result_data.get("snoozed_until")
+
+    if snoozed_until_raw:
+        try:
+            snoozed_until = timezone.datetime.fromisoformat(
+                snoozed_until_raw
+            )
+            if timezone.is_naive(snoozed_until):
+                snoozed_until = timezone.make_aware(
+                    snoozed_until,
+                    timezone.get_current_timezone(),
+                )
+
+            if now < snoozed_until:
+                return False
+        except (TypeError, ValueError):
+            pass
 
     reminder_count = task.reminder_count or 0
 
@@ -281,13 +296,6 @@ async def check_and_send_reminders(bot):
 
     for item in due:
         try:
-            # Звуковой сигнал отдельным голосовым сообщением.
-            if BEEP_PATH.exists():
-                await bot.send_voice(
-                    item["telegram_id"],
-                    voice=FSInputFile(BEEP_PATH),
-                )
-
             if item["reminder_count"] == 0:
                 text = (
                     f"⏰ Напоминание: "

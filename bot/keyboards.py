@@ -110,14 +110,18 @@ def med_taken_keyboard(
     medication_id: int,
     date_str: str,
 ) -> InlineKeyboardMarkup:
-    """Кнопка под напоминанием — отметить, что лекарство реально принято."""
+    """Действия под напоминанием о лекарстве."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
                     text="✅ Принял",
                     callback_data=f"medtaken:{medication_id}:{date_str}",
-                )
+                ),
+                InlineKeyboardButton(
+                    text="⏰ +10 мин",
+                    callback_data=f"medsnooze:{medication_id}:{date_str}",
+                ),
             ],
         ]
     )
