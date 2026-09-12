@@ -3,7 +3,9 @@ from aiogram.types import (
     KeyboardButton,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
+    WebAppInfo,
 )
+from django.conf import settings
 
 # Текст кнопки -> код категории в базе (совпадает с CATEGORY_CHOICES в diary/models.py)
 # Разделы «Занятия», «Настроение» и «Настройки» обрабатываются отдельной логикой
@@ -40,12 +42,19 @@ def main_keyboard() -> ReplyKeyboardMarkup:
     """Постоянная клавиатура внизу экрана."""
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text=TODAY_BUTTON)],
+           [
+                KeyboardButton(
+                    text=TODAY_BUTTON,
+                    web_app=WebAppInfo(
+                        url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/"
+                    ),
+                )
+           ],
             [
                 KeyboardButton(text="💊 Медицина"),
                 KeyboardButton(text=METRICS_BUTTON),
             ],
-        ],
+           ],
         resize_keyboard=True,
         is_persistent=True,
     )
