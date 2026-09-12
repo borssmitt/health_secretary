@@ -70,13 +70,18 @@ def medicine_extra_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
+                    text="💊 Мои лекарства",
+                    callback_data="meds:list",
+                )
+            ],
+            [
+                InlineKeyboardButton(
                     text="⚙️ Настроить приём (расписание)",
                     callback_data="medsetup:start",
                 )
             ],
         ]
     )
-
 
 def medication_confirmation_keyboard() -> InlineKeyboardMarkup:
     """

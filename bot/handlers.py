@@ -703,11 +703,7 @@ async def cmd_add_med(message: Message):
     except Exception as e:
         await message.answer(f"Не получилось добавить: {e}")
 
-
-@router.message(Command("meds"))
-async def cmd_meds(message: Message):
-    user = await get_or_create_user(message.from_user)
-
+async def show_medication_list(target, user):
     @sync_to_async
     def _get():
         return list(
@@ -719,7 +715,7 @@ async def cmd_meds(message: Message):
     meds = await _get()
 
     if not meds:
-        await message.answer(
+        await target.answer(
             "💊 Список лекарств пуст.\n\n"
             "Добавь лекарство голосом или через /add_med."
         )
@@ -737,9 +733,26 @@ async def cmd_meds(message: Message):
 
         lines.append(line)
 
-    await message.answer(
+    await target.answer(
         "\n\n".join(lines),
         reply_markup=medication_list_keyboard(meds),
+    )
+
+
+@router.message(Command("meds"))
+async def cmd_meds(message: Message):
+    user = await get_or_create_user(message.from_user)
+    await show_medication_list(message, user)
+
+@router.callback_query(F.data == "meds:list")
+async def handle_meds_list(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+
+    await callback.answer()
+
+    await show_medication_list(
+        callback.message,
+        user,
     )
 
 @router.callback_query(F.data.startswith("meddelete:ask:"))
