@@ -14,24 +14,23 @@
 
     <style>
         :root {
-            --bg: #0d1714;
-            --surface: #14211d;
-            --surface-soft: #182823;
-            --surface-light: #20332c;
+            --bg: #06151b;
+            --panel: rgba(10, 35, 46, 0.88);
+            --panel-2: rgba(14, 43, 53, 0.92);
+            --border: rgba(120, 210, 220, 0.17);
 
-            --text: #f3f7f5;
-            --muted: #93a39d;
+            --text: #f5f8fa;
+            --muted: #9fb1ba;
 
-            --green: #8cff5a;
-            --green-soft: rgba(140, 255, 90, 0.13);
+            --green: #55f56c;
+            --green-2: #28dfaa;
+            --red: #ff6774;
+            --yellow: #f6c965;
+            --blue: #4ab9ff;
 
-            --yellow: #ffd166;
-            --red: #ff7b7b;
-            --blue: #7fc8ff;
-
-            --radius-xl: 28px;
-            --radius-lg: 22px;
-            --radius-md: 16px;
+            --radius-xl: 30px;
+            --radius-lg: 23px;
+            --radius-md: 17px;
         }
 
         * {
@@ -42,17 +41,8 @@
         body {
             margin: 0;
             padding: 0;
-
             min-height: 100%;
-
-            background:
-                radial-gradient(
-                    circle at top right,
-                    rgba(86, 126, 103, 0.20),
-                    transparent 35%
-                ),
-                var(--bg);
-
+            background: var(--bg);
             color: var(--text);
 
             font-family:
@@ -66,10 +56,8 @@
 
         body {
             min-height: 100vh;
-            padding:
-                16px
-                16px
-                calc(105px + env(safe-area-inset-bottom));
+            padding-bottom:
+                calc(112px + env(safe-area-inset-bottom));
         }
 
         button {
@@ -82,255 +70,374 @@
             margin: 0 auto;
         }
 
+        /*
+         * HERO
+         *
+         * Пока это CSS-пейзаж.
+         * Следующим шагом положим сюда отдельное изображение
+         * today-hero.webp и структура останется прежней.
+         */
+
         .hero {
             position: relative;
-
+            min-height: 430px;
             overflow: hidden;
 
-            min-height: 220px;
+            padding:
+                24px
+                22px
+                28px;
 
-            padding: 24px;
+        background:
+            linear-gradient(
+                180deg,
+                rgba(4, 14, 20, 0.18) 0%,
+                rgba(4, 17, 23, 0.18) 35%,
+                rgba(5, 21, 27, 0.55) 70%,
+                #06151b 100%
+        ),
+        url("/static/webapp/images/today-hero.png")
+        center 42% / cover
+        no-repeat;
+}
 
-            border-radius: var(--radius-xl);
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
 
             background:
-                linear-gradient(
-                    160deg,
-                    rgba(14, 43, 35, 0.92),
-                    rgba(13, 23, 20, 0.72)
-                ),
                 radial-gradient(
-                    circle at 80% 10%,
-                    rgba(140, 255, 90, 0.25),
+                    ellipse at 77% 55%,
+                    rgba(255, 189, 90, 0.14),
                     transparent 33%
+                ),
+                linear-gradient(
+                    155deg,
+                    transparent 0 43%,
+                    rgba(1, 13, 18, 0.22) 43% 47%,
+                    transparent 47%
                 );
 
-            border: 1px solid rgba(255, 255, 255, 0.06);
-
-            box-shadow:
-                0 18px 50px rgba(0, 0, 0, 0.30);
+            pointer-events: none;
         }
 
         .hero::after {
             content: "";
-
             position: absolute;
-
-            width: 260px;
-            height: 260px;
-
-            right: -90px;
-            bottom: -130px;
-
-            border-radius: 50%;
+            left: -10%;
+            right: -10%;
+            bottom: 25px;
+            height: 150px;
 
             background:
-                rgba(140, 255, 90, 0.09);
+                linear-gradient(
+                    170deg,
+                    transparent 0 24%,
+                    rgba(4, 24, 28, 0.32) 25% 38%,
+                    rgba(3, 18, 23, 0.76) 39% 100%
+                );
 
-            filter: blur(2px);
+            clip-path:
+                polygon(
+                    0 70%,
+                    12% 45%,
+                    23% 61%,
+                    34% 28%,
+                    44% 54%,
+                    56% 19%,
+                    67% 54%,
+                    79% 32%,
+                    91% 58%,
+                    100% 40%,
+                    100% 100%,
+                    0 100%
+                );
+
+            opacity: 0.75;
+            pointer-events: none;
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
         }
 
         .brand {
             display: flex;
             align-items: center;
+            min-width: 0;
             gap: 12px;
-
-            position: relative;
-            z-index: 2;
         }
 
-        .brand-icon {
-            width: 46px;
-            height: 46px;
+        .logo {
+            flex: 0 0 auto;
+
+            width: 52px;
+            height: 52px;
 
             display: flex;
             align-items: center;
             justify-content: center;
 
-            border-radius: 15px;
+            border-radius: 17px;
 
-            background: #173827;
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(21, 85, 61, 0.93),
+                    rgba(8, 43, 41, 0.92)
+                );
 
-            font-size: 24px;
+            border: 1px solid rgba(83, 255, 107, 0.35);
 
             box-shadow:
-                inset 0 0 0 1px rgba(140, 255, 90, 0.20);
+                0 10px 26px rgba(0, 0, 0, 0.22),
+                inset 0 0 25px rgba(83, 245, 108, 0.08);
         }
 
-        .brand-name {
-            font-size: 18px;
-            font-weight: 750;
-            letter-spacing: -0.2px;
+        .logo-heart {
+            font-size: 27px;
+            line-height: 1;
+            filter: saturate(1.2);
         }
 
-        .brand-caption {
-            margin-top: 2px;
-
-            color: var(--muted);
-
-            font-size: 13px;
+        .brand-title {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
         }
 
-        .hero-content {
-            position: relative;
-            z-index: 2;
+        .brand-subtitle {
+            margin-top: 3px;
 
-            margin-top: 34px;
+            color: rgba(229, 239, 242, 0.68);
+            font-size: 12px;
+        }
+
+        .settings-circle {
+            width: 48px;
+            height: 48px;
+            flex: 0 0 auto;
+
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 50%;
+
+            color: var(--text);
+            background: rgba(7, 24, 31, 0.64);
+
+            font-size: 23px;
+
+            backdrop-filter: blur(12px);
+        }
+
+        .hero-copy {
+            margin-top: 105px;
         }
 
         .date {
-            color: var(--muted);
+            color: rgba(237, 244, 246, 0.74);
 
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 600;
         }
 
         .greeting {
-            margin-top: 7px;
+            max-width: 560px;
 
-            font-size: 31px;
-            line-height: 1.12;
+            margin-top: 8px;
 
-            font-weight: 780;
-            letter-spacing: -0.8px;
+            font-size: clamp(34px, 8vw, 47px);
+            line-height: 1.05;
+
+            font-weight: 830;
+            letter-spacing: -1.5px;
         }
 
-        .hero-subtitle {
-            margin-top: 10px;
+        .quote {
+            max-width: 340px;
 
-            color: #bdc9c4;
+            margin-top: 15px;
 
-            font-size: 15px;
+            color: rgba(235, 244, 246, 0.76);
+
+            font-size: 17px;
+            line-height: 1.35;
         }
 
-        .section {
-            margin-top: 22px;
-        }
+        .weather {
+            position: absolute;
 
-        .section-title-row {
+            right: 0;
+            bottom: 6px;
+
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 10px;
 
-            margin-bottom: 12px;
+            padding: 10px 13px;
+
+            border-radius: 18px;
+
+            background: rgba(6, 22, 29, 0.62);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+
+            backdrop-filter: blur(12px);
         }
 
-        .section-title {
-            margin: 0;
-
-            font-size: 20px;
-            font-weight: 750;
-
-            letter-spacing: -0.3px;
+        .weather-icon {
+            font-size: 26px;
         }
 
-        .section-caption {
+        .weather-temp {
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .weather-label {
+            margin-top: 2px;
+
             color: var(--muted);
-
-            font-size: 13px;
+            font-size: 10px;
         }
 
-        .summary-grid {
+        .content {
+            position: relative;
+            z-index: 5;
+
+            margin-top: -9px;
+
+            padding: 0 16px 28px;
+        }
+
+        .metrics {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(4, 1fr);
 
-            gap: 12px;
+            gap: 9px;
         }
 
-        .metric-card {
-            padding: 18px;
+        .metric {
+            min-width: 0;
 
-            border-radius: var(--radius-lg);
+            padding:
+                15px
+                12px
+                14px;
 
-            background: var(--surface);
+            border-radius: 22px;
 
-            border: 1px solid rgba(255, 255, 255, 0.055);
+            background:
+                linear-gradient(
+                    160deg,
+                    rgba(10, 39, 51, 0.97),
+                    rgba(6, 29, 38, 0.94)
+                );
+
+            border: 1px solid var(--border);
+
+            box-shadow:
+                0 12px 28px rgba(0, 0, 0, 0.18);
         }
 
-        .metric-label {
-            color: var(--muted);
+        .metric-icon {
+            width: 38px;
+            height: 38px;
 
-            font-size: 13px;
-            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 50%;
+
+            background: rgba(255, 255, 255, 0.06);
+
+            font-size: 18px;
         }
 
         .metric-value {
-            margin-top: 8px;
+            margin-top: 14px;
 
-            font-size: 27px;
-            font-weight: 800;
+            white-space: nowrap;
 
-            letter-spacing: -0.5px;
+            font-size: 25px;
+            font-weight: 820;
+            letter-spacing: -0.6px;
         }
 
-        .metric-unit {
-            margin-left: 3px;
+        .metric-small {
+            color: var(--muted);
+
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .metric-name {
+            margin-top: 3px;
 
             color: var(--muted);
 
-            font-size: 13px;
-            font-weight: 600;
+            font-size: 11px;
         }
 
-        .progress-card {
-            margin-top: 12px;
-
-            padding: 19px;
-
-            border-radius: var(--radius-lg);
-
-            background: var(--surface);
-
-            border: 1px solid rgba(255, 255, 255, 0.055);
-        }
-
-        .progress-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            gap: 12px;
-        }
-
-        .progress-title {
-            font-size: 15px;
-            font-weight: 700;
-        }
-
-        .progress-count {
-            color: var(--green);
-
-            font-size: 14px;
-            font-weight: 750;
-        }
-
-        .progress-track {
+        .metric-track {
             width: 100%;
-            height: 8px;
+            height: 5px;
 
-            margin-top: 14px;
+            margin-top: 12px;
 
             overflow: hidden;
 
             border-radius: 100px;
-
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.10);
         }
 
-        .progress-fill {
-            width: 0;
+        .metric-fill {
             height: 100%;
+            width: 0;
 
             border-radius: inherit;
 
             background:
                 linear-gradient(
                     90deg,
-                    #5adf48,
-                    var(--green)
+                    var(--green),
+                    var(--green-2)
                 );
+        }
 
-            transition: width 0.4s ease;
+        .section {
+            margin-top: 31px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            margin-bottom: 14px;
+        }
+
+        .section-title {
+            margin: 0;
+
+            font-size: 29px;
+            font-weight: 820;
+
+            letter-spacing: -0.8px;
+        }
+
+        .task-count {
+            color: var(--muted);
+
+            font-size: 15px;
         }
 
         .task-list {
@@ -342,27 +449,52 @@
 
         .task {
             display: grid;
-            grid-template-columns: 52px 1fr auto;
+
+            grid-template-columns:
+                59px
+                38px
+                minmax(0, 1fr)
+                38px;
+
+            gap: 10px;
             align-items: center;
 
-            gap: 13px;
+            min-height: 86px;
 
-            min-height: 76px;
+            padding:
+                12px
+                13px;
 
-            padding: 13px 14px;
+            border-radius: 23px;
 
-            border-radius: var(--radius-lg);
+            background:
+                linear-gradient(
+                    160deg,
+                    rgba(13, 39, 50, 0.91),
+                    rgba(7, 30, 39, 0.92)
+                );
 
-            background: var(--surface);
+            border: 1px solid var(--border);
+        }
 
-            border: 1px solid rgba(255, 255, 255, 0.055);
+        .task.overdue {
+            border-color: rgba(255, 103, 116, 0.27);
+        }
+
+        .task.completed {
+            opacity: 0.62;
         }
 
         .task-time {
-            color: #cbd6d2;
+            color: #afbec6;
 
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 700;
+        }
+
+        .task-kind {
+            font-size: 27px;
+            text-align: center;
         }
 
         .task-main {
@@ -370,85 +502,84 @@
         }
 
         .task-title {
-            font-size: 15px;
-            font-weight: 680;
+            overflow: hidden;
 
-            line-height: 1.32;
+            font-size: 16px;
+            font-weight: 750;
+
+            line-height: 1.25;
+
+            text-overflow: ellipsis;
         }
 
-        .task-status {
-            margin-top: 5px;
+        .task-state {
+            margin-top: 4px;
 
             color: var(--muted);
 
             font-size: 12px;
-            font-weight: 650;
+            font-weight: 620;
         }
 
-        .task-icon {
-            width: 39px;
-            height: 39px;
+        .task.overdue .task-state {
+            color: var(--red);
+        }
+
+        .task.due .task-state {
+            color: var(--green);
+        }
+
+        .task.completed .task-state {
+            color: var(--green);
+        }
+
+        .task.skipped .task-state {
+            color: var(--yellow);
+        }
+
+        .task-check {
+            width: 34px;
+            height: 34px;
+
+            border-radius: 50%;
+
+            border: 2px solid rgba(170, 194, 204, 0.32);
+        }
+
+        .task.completed .task-check {
+            position: relative;
+
+            border-color: var(--green);
+            background: rgba(85, 245, 108, 0.12);
+        }
+
+        .task.completed .task-check::after {
+            content: "✓";
+
+            position: absolute;
+            inset: 0;
 
             display: flex;
             align-items: center;
             justify-content: center;
 
-            border-radius: 13px;
-
-            background: rgba(255, 255, 255, 0.055);
-
-            font-size: 18px;
-        }
-
-        .task.completed {
-            opacity: 0.65;
-        }
-
-        .task.completed .task-title {
-            text-decoration: line-through;
-        }
-
-        .task.completed .task-status {
             color: var(--green);
+
+            font-size: 17px;
+            font-weight: 900;
         }
 
-        .task.due {
-            border-color: rgba(140, 255, 90, 0.24);
-            background: var(--green-soft);
-        }
+        .empty,
+        .loading,
+        .error {
+            margin: 20px 16px;
 
-        .task.due .task-status {
-            color: var(--green);
-        }
+            padding: 22px;
 
-        .task.overdue {
-            border-color: rgba(255, 123, 123, 0.20);
-        }
+            border-radius: 22px;
 
-        .task.overdue .task-status {
-            color: var(--red);
-        }
-
-        .task.skipped .task-status {
-            color: var(--yellow);
-        }
-
-        .empty {
-            padding: 28px 20px;
-
-            border-radius: var(--radius-lg);
-
-            background: var(--surface);
-
-            color: var(--muted);
-
-            text-align: center;
-
-            line-height: 1.45;
-        }
-
-        .loading {
-            padding: 40px 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
 
             color: var(--muted);
 
@@ -456,15 +587,8 @@
         }
 
         .error {
-            padding: 20px;
-
-            border-radius: var(--radius-lg);
-
-            background: rgba(255, 123, 123, 0.10);
-
-            color: #ffaaaa;
-
-            line-height: 1.45;
+            color: #ff9ca4;
+            border-color: rgba(255, 103, 116, 0.22);
         }
 
         .bottom-nav {
@@ -474,83 +598,123 @@
             right: 0;
             bottom: 0;
 
-            z-index: 20;
+            z-index: 50;
 
             padding:
-                10px
+                11px
                 16px
-                calc(10px + env(safe-area-inset-bottom));
+                calc(11px + env(safe-area-inset-bottom));
 
             background:
                 linear-gradient(
                     180deg,
-                    rgba(13, 23, 20, 0),
-                    rgba(13, 23, 20, 0.94) 28%,
-                    rgba(13, 23, 20, 0.99)
+                    rgba(6, 21, 27, 0),
+                    rgba(6, 21, 27, 0.92) 24%,
+                    rgba(6, 21, 27, 0.99) 60%
                 );
         }
 
-        .bottom-nav-inner {
+        .bottom-inner {
             width: 100%;
             max-width: 720px;
 
             margin: 0 auto;
 
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1.12fr 1fr;
 
             gap: 10px;
         }
 
-        .nav-button {
-            min-height: 58px;
+        .nav-btn {
+            min-height: 68px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            gap: 10px;
 
             border: 0;
-            border-radius: 18px;
+            border-radius: 22px;
 
             color: var(--text);
 
-            background: var(--surface-light);
-
-            font-weight: 750;
-
-            cursor: pointer;
+            background:
+                linear-gradient(
+                    145deg,
+                    #142e3b,
+                    #102631
+                );
         }
 
-        .nav-button.primary {
-            color: #0b180d;
+        .nav-btn.secretary {
+            color: #062016;
 
-            background: var(--green);
+            background:
+                linear-gradient(
+                    125deg,
+                    #89ff5b,
+                    #22e0ac
+                );
         }
 
-        .nav-main {
-            display: block;
-
-            font-size: 14px;
+        .nav-icon {
+            font-size: 25px;
         }
 
-        .nav-sub {
-            display: block;
+        .nav-copy {
+            text-align: left;
+        }
 
+        .nav-title {
+            font-size: 15px;
+            font-weight: 820;
+        }
+
+        .nav-subtitle {
             margin-top: 2px;
 
             font-size: 10px;
             font-weight: 650;
 
-            opacity: 0.68;
+            opacity: 0.57;
         }
 
-        @media (min-width: 600px) {
-            body {
-                padding-top: 26px;
-            }
-
+        @media (max-width: 390px) {
             .hero {
-                min-height: 240px;
+                min-height: 410px;
             }
 
-            .summary-grid {
-                grid-template-columns: repeat(3, 1fr);
+            .hero-copy {
+                margin-top: 90px;
+            }
+
+            .metrics {
+                gap: 7px;
+            }
+
+            .metric {
+                padding-left: 9px;
+                padding-right: 9px;
+            }
+
+            .metric-value {
+                font-size: 21px;
+            }
+
+            .task {
+                grid-template-columns:
+                    50px
+                    34px
+                    minmax(0, 1fr)
+                    32px;
+            }
+        }
+
+        @media (min-width: 700px) {
+            .hero {
+                border-radius: 0 0 34px 34px;
             }
         }
     </style>
@@ -562,38 +726,76 @@
 
     <section class="hero">
 
-        <div class="brand">
-            <div class="brand-icon">💚</div>
+        <div class="hero-inner">
 
-            <div>
-                <div class="brand-name">
-                    Health Secretary
+            <div class="brand-row">
+
+                <div class="brand">
+
+                    <div class="logo">
+                        <span class="logo-heart">💚</span>
+                    </div>
+
+                    <div>
+                        <div class="brand-title">
+                            Health Secretary
+                        </div>
+
+                        <div class="brand-subtitle">
+                            Ваш помощник в здоровье
+                        </div>
+                    </div>
+
                 </div>
 
-                <div class="brand-caption">
-                    Ваш персональный секретарь здоровья
+                <button
+                    type="button"
+                    class="settings-circle"
+                    id="hero-settings"
+                    aria-label="Настройки"
+                >
+                    ⚙
+                </button>
+
+            </div>
+
+
+            <div class="hero-copy">
+
+                <div
+                    class="date"
+                    id="today-date"
+                >
+                    Сегодня
                 </div>
-            </div>
-        </div>
 
-        <div class="hero-content">
+                <div
+                    class="greeting"
+                    id="greeting"
+                >
+                    Добрый вечер
+                </div>
 
-            <div
-                class="date"
-                id="today-date"
-            >
-                Сегодня
-            </div>
+                <div class="quote">
+                    Забота о себе сегодня —
+                    инвестиция в завтра
+                </div>
 
-            <div
-                class="greeting"
-                id="greeting"
-            >
-                Добрый вечер
             </div>
 
-            <div class="hero-subtitle">
-                Вот ваш план на сегодня
+
+            <div class="weather">
+                <div class="weather-icon">☾</div>
+
+                <div>
+                    <div class="weather-temp">
+                        Киев
+                    </div>
+
+                    <div class="weather-label">
+                        сегодняшний день
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -618,86 +820,123 @@
 
     <main
         id="content"
+        class="content"
         hidden
     >
 
-        <section class="section">
+        <section class="metrics">
 
-            <div class="section-title-row">
-                <h2 class="section-title">
-                    Обзор дня
-                </h2>
-            </div>
+            <article class="metric">
 
-            <div class="summary-grid">
+                <div class="metric-icon">✓</div>
 
-                <div class="metric-card">
-                    <div class="metric-label">
-                        Выполнено
-                    </div>
-
-                    <div class="metric-value">
-                        <span id="completed-count">0</span>
-                        <span class="metric-unit">
-                            задач
-                        </span>
-                    </div>
+                <div class="metric-value">
+                    <span id="completed-count">0</span>
+                    <span class="metric-small">
+                        из
+                        <span id="total-count">0</span>
+                    </span>
                 </div>
 
-                <div class="metric-card">
-                    <div class="metric-label">
-                        Шаги
-                    </div>
-
-                    <div class="metric-value">
-                        <span id="steps-count">0</span>
-                    </div>
+                <div class="metric-name">
+                    Задачи
                 </div>
 
-            </div>
-
-
-            <div class="progress-card">
-
-                <div class="progress-top">
-
-                    <div class="progress-title">
-                        План на сегодня
-                    </div>
-
+                <div class="metric-track">
                     <div
-                        class="progress-count"
-                        id="progress-count"
-                    >
-                        0 из 0
-                    </div>
-
-                </div>
-
-                <div class="progress-track">
-                    <div
-                        class="progress-fill"
-                        id="progress-fill"
+                        class="metric-fill"
+                        id="task-progress"
                     ></div>
                 </div>
 
-            </div>
+            </article>
+
+
+            <article class="metric">
+
+                <div class="metric-icon">👟</div>
+
+                <div
+                    class="metric-value"
+                    id="steps-count"
+                >
+                    0
+                </div>
+
+                <div class="metric-name">
+                    Шаги
+                </div>
+
+                <div class="metric-track">
+                    <div
+                        class="metric-fill"
+                        id="steps-progress"
+                    ></div>
+                </div>
+
+            </article>
+
+
+            <article class="metric">
+
+                <div class="metric-icon">🔥</div>
+
+                <div
+                    class="metric-value"
+                    id="calories-count"
+                >
+                    —
+                </div>
+
+                <div class="metric-name">
+                    Ккал
+                </div>
+
+                <div class="metric-track">
+                    <div
+                        class="metric-fill"
+                        id="calories-progress"
+                    ></div>
+                </div>
+
+            </article>
+
+
+            <article class="metric">
+
+                <div class="metric-icon">☾</div>
+
+                <div class="metric-value">
+                    —
+                </div>
+
+                <div class="metric-name">
+                    Сон, ч
+                </div>
+
+                <div class="metric-track">
+                    <div class="metric-fill"></div>
+                </div>
+
+            </article>
 
         </section>
 
 
         <section class="section">
 
-            <div class="section-title-row">
+            <div class="section-head">
 
                 <h2 class="section-title">
                     Сегодня
                 </h2>
 
                 <div
-                    class="section-caption"
-                    id="tasks-caption"
-                ></div>
+                    class="task-count"
+                    id="task-count"
+                >
+                    0 задач
+                </div>
 
             </div>
 
@@ -715,35 +954,55 @@
 
 <div class="bottom-nav">
 
-    <div class="bottom-nav-inner">
+    <div class="bottom-inner">
 
         <button
-            class="nav-button primary"
-            id="secretary-button"
             type="button"
+            class="nav-btn secretary"
+            id="secretary-button"
         >
-            <span class="nav-main">
-                🤖 Секретарь
+
+            <span class="nav-icon">
+                🤖
             </span>
 
-            <span class="nav-sub">
-                спросить или добавить
+            <span class="nav-copy">
+
+                <span class="nav-title">
+                    Секретарь
+                </span>
+
+                <span class="nav-subtitle">
+                    спросить или добавить
+                </span>
+
             </span>
+
         </button>
 
 
         <button
-            class="nav-button"
-            id="settings-button"
             type="button"
+            class="nav-btn"
+            id="settings-button"
         >
-            <span class="nav-main">
-                ⚙️ Настройки
+
+            <span class="nav-icon">
+                ⚙
             </span>
 
-            <span class="nav-sub">
-                план и профиль
+            <span class="nav-copy">
+
+                <span class="nav-title">
+                    Настройки
+                </span>
+
+                <span class="nav-subtitle">
+                    план и профиль
+                </span>
+
             </span>
+
         </button>
 
     </div>
@@ -758,8 +1017,8 @@
     tg.expand();
 
     try {
-        tg.setHeaderColor("#0d1714");
-        tg.setBackgroundColor("#0d1714");
+        tg.setHeaderColor("#06151b");
+        tg.setBackgroundColor("#06151b");
     } catch (error) {
         console.debug("Telegram theme API unavailable");
     }
@@ -780,17 +1039,25 @@
         blood_pressure: "❤️",
         exercise: "🏃",
         workout: "🏋️",
-        nutrition: "🍽️",
-        meal: "🍽️",
+        nutrition: "🍏",
+        meal: "🍏",
         weight: "⚖️",
         mood: "😊",
-        activity: "👟"
+        activity: "🚶",
+        water: "💧"
     };
+
+
+    function escapeHtml(value) {
+        const div = document.createElement("div");
+        div.textContent = value || "";
+        return div.innerHTML;
+    }
 
 
     function formatDate(dateString) {
         const date = new Date(
-            dateString + "T12:00:00"
+            `${dateString}T12:00:00`
         );
 
         return new Intl.DateTimeFormat(
@@ -807,7 +1074,7 @@
     function getGreeting(name) {
         const hour = new Date().getHours();
 
-        let greeting = "Добрый вечер";
+        let greeting;
 
         if (hour >= 5 && hour < 12) {
             greeting = "Доброе утро";
@@ -819,11 +1086,9 @@
             greeting = "Доброй ночи";
         }
 
-        if (name) {
-            return `${greeting}, ${name}`;
-        }
-
-        return greeting;
+        return name
+            ? `${greeting}, ${name}`
+            : greeting;
     }
 
 
@@ -836,12 +1101,12 @@
         const container =
             document.getElementById("task-list");
 
-        const caption =
-            document.getElementById("tasks-caption");
+        const counter =
+            document.getElementById("task-count");
 
         container.innerHTML = "";
 
-        caption.textContent =
+        counter.textContent =
             `${tasks.length} задач`;
 
 
@@ -857,22 +1122,25 @@
 
 
         for (const task of tasks) {
-
             const element =
-                document.createElement("div");
+                document.createElement("article");
 
             element.className =
                 `task ${task.status}`;
 
 
-            const label =
+            const status =
                 statusLabels[task.status]
                 || task.status;
 
 
             element.innerHTML = `
                 <div class="task-time">
-                    ${task.time}
+                    ${escapeHtml(task.time)}
+                </div>
+
+                <div class="task-kind">
+                    ${getTaskIcon(task.kind)}
                 </div>
 
                 <div class="task-main">
@@ -881,44 +1149,32 @@
                         ${escapeHtml(task.title)}
                     </div>
 
-                    <div class="task-status">
-                        ${label}
+                    <div class="task-state">
+                        ${escapeHtml(status)}
                     </div>
 
                 </div>
 
-                <div class="task-icon">
-                    ${getTaskIcon(task.kind)}
-                </div>
+                <div class="task-check"></div>
             `;
-
 
             container.appendChild(element);
         }
     }
 
 
-    function escapeHtml(value) {
-        const div =
-            document.createElement("div");
-
-        div.textContent =
-            value || "";
-
-        return div.innerHTML;
-    }
-
-
     function renderToday(payload) {
-
         const completed =
-            payload.summary?.completed || 0;
+            Number(payload.summary?.completed || 0);
 
         const total =
-            payload.summary?.total || 0;
+            Number(payload.summary?.total || 0);
 
         const steps =
-            payload.activity?.steps || 0;
+            Number(payload.activity?.steps || 0);
+
+        const calories =
+            payload.activity?.calories_burned;
 
 
         document.getElementById(
@@ -942,6 +1198,12 @@
 
 
         document.getElementById(
+            "total-count"
+        ).textContent =
+            total;
+
+
+        document.getElementById(
             "steps-count"
         ).textContent =
             new Intl.NumberFormat(
@@ -950,12 +1212,17 @@
 
 
         document.getElementById(
-            "progress-count"
+            "calories-count"
         ).textContent =
-            `${completed} из ${total}`;
+            calories === null ||
+            calories === undefined
+                ? "—"
+                : new Intl.NumberFormat(
+                    "ru-RU"
+                ).format(calories);
 
 
-        const percentage =
+        const taskPercent =
             total > 0
                 ? Math.min(
                     100,
@@ -967,9 +1234,38 @@
 
 
         document.getElementById(
-            "progress-fill"
+            "task-progress"
         ).style.width =
-            `${percentage}%`;
+            `${taskPercent}%`;
+
+
+        /*
+         * Временно считаем 10 000 шагов целью.
+         * Позже цель будет храниться в профиле пользователя.
+         */
+        document.getElementById(
+            "steps-progress"
+        ).style.width =
+            `${Math.min(
+                100,
+                Math.round(steps / 10000 * 100)
+            )}%`;
+
+
+        if (
+            calories !== null &&
+            calories !== undefined
+        ) {
+            document.getElementById(
+                "calories-progress"
+            ).style.width =
+                `${Math.min(
+                    100,
+                    Math.round(
+                        Number(calories) / 2000 * 100
+                    )
+                )}%`;
+        }
 
 
         renderTasks(
@@ -979,7 +1275,6 @@
 
 
     async function loadToday() {
-
         const loading =
             document.getElementById("loading");
 
@@ -991,9 +1286,7 @@
 
 
         if (!tg.initData) {
-
             loading.hidden = true;
-
             errorBox.hidden = false;
 
             errorBox.textContent =
@@ -1004,7 +1297,6 @@
 
 
         try {
-
             const response =
                 await fetch(
                     "/api/telegram/today/",
@@ -1022,7 +1314,6 @@
 
 
             if (!response.ok) {
-
                 throw new Error(
                     payload.error
                     || "Ошибка загрузки данных"
@@ -1032,15 +1323,12 @@
 
             renderToday(payload);
 
-
             loading.hidden = true;
             content.hidden = false;
 
 
         } catch (error) {
-
             loading.hidden = true;
-
             errorBox.hidden = false;
 
             errorBox.textContent =
@@ -1050,13 +1338,18 @@
     }
 
 
+    function openSettingsPlaceholder() {
+        tg.showAlert(
+            "Экран настроек подключим следующим."
+        );
+    }
+
+
     document.getElementById(
         "secretary-button"
     ).addEventListener(
         "click",
-        () => {
-            tg.close();
-        }
+        () => tg.close()
     );
 
 
@@ -1064,11 +1357,15 @@
         "settings-button"
     ).addEventListener(
         "click",
-        () => {
-            tg.showAlert(
-                "Настройки добавим следующим экраном."
-            );
-        }
+        openSettingsPlaceholder
+    );
+
+
+    document.getElementById(
+        "hero-settings"
+    ).addEventListener(
+        "click",
+        openSettingsPlaceholder
     );
 
 
