@@ -370,11 +370,13 @@ def telegram_today_api(request):
             now=now,
         )
 
+        if status == "cancelled":
+            continue
+
+        active_count += 1
+
         if status == "completed":
             completed_count += 1
-
-        if status != "cancelled":
-            active_count += 1
 
         task_items.append(
             {
@@ -387,7 +389,6 @@ def telegram_today_api(request):
                 "status": status,
             }
         )
-
     activity = DailyActivity.objects.filter(
         user=user,
         date=today,

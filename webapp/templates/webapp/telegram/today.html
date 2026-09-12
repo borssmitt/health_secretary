@@ -2,74 +2,1078 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+
     <meta
         name="viewport"
-        content="width=device-width, initial-scale=1.0"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     >
 
     <title>Сегодня — Health Secretary</title>
 
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        :root {
+            --bg: #0d1714;
+            --surface: #14211d;
+            --surface-soft: #182823;
+            --surface-light: #20332c;
+
+            --text: #f3f7f5;
+            --muted: #93a39d;
+
+            --green: #8cff5a;
+            --green-soft: rgba(140, 255, 90, 0.13);
+
+            --yellow: #ffd166;
+            --red: #ff7b7b;
+            --blue: #7fc8ff;
+
+            --radius-xl: 28px;
+            --radius-lg: 22px;
+            --radius-md: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+
+            min-height: 100%;
+
+            background:
+                radial-gradient(
+                    circle at top right,
+                    rgba(86, 126, 103, 0.20),
+                    transparent 35%
+                ),
+                var(--bg);
+
+            color: var(--text);
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Arial,
+                sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            padding:
+                16px
+                16px
+                calc(105px + env(safe-area-inset-bottom));
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            position: relative;
+
+            overflow: hidden;
+
+            min-height: 220px;
+
+            padding: 24px;
+
+            border-radius: var(--radius-xl);
+
+            background:
+                linear-gradient(
+                    160deg,
+                    rgba(14, 43, 35, 0.92),
+                    rgba(13, 23, 20, 0.72)
+                ),
+                radial-gradient(
+                    circle at 80% 10%,
+                    rgba(140, 255, 90, 0.25),
+                    transparent 33%
+                );
+
+            border: 1px solid rgba(255, 255, 255, 0.06);
+
+            box-shadow:
+                0 18px 50px rgba(0, 0, 0, 0.30);
+        }
+
+        .hero::after {
+            content: "";
+
+            position: absolute;
+
+            width: 260px;
+            height: 260px;
+
+            right: -90px;
+            bottom: -130px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(140, 255, 90, 0.09);
+
+            filter: blur(2px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            position: relative;
+            z-index: 2;
+        }
+
+        .brand-icon {
+            width: 46px;
+            height: 46px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 15px;
+
+            background: #173827;
+
+            font-size: 24px;
+
+            box-shadow:
+                inset 0 0 0 1px rgba(140, 255, 90, 0.20);
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 750;
+            letter-spacing: -0.2px;
+        }
+
+        .brand-caption {
+            margin-top: 2px;
+
+            color: var(--muted);
+
+            font-size: 13px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+
+            margin-top: 34px;
+        }
+
+        .date {
+            color: var(--muted);
+
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .greeting {
+            margin-top: 7px;
+
+            font-size: 31px;
+            line-height: 1.12;
+
+            font-weight: 780;
+            letter-spacing: -0.8px;
+        }
+
+        .hero-subtitle {
+            margin-top: 10px;
+
+            color: #bdc9c4;
+
+            font-size: 15px;
+        }
+
+        .section {
+            margin-top: 22px;
+        }
+
+        .section-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            margin: 0;
+
+            font-size: 20px;
+            font-weight: 750;
+
+            letter-spacing: -0.3px;
+        }
+
+        .section-caption {
+            color: var(--muted);
+
+            font-size: 13px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            gap: 12px;
+        }
+
+        .metric-card {
+            padding: 18px;
+
+            border-radius: var(--radius-lg);
+
+            background: var(--surface);
+
+            border: 1px solid rgba(255, 255, 255, 0.055);
+        }
+
+        .metric-label {
+            color: var(--muted);
+
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            margin-top: 8px;
+
+            font-size: 27px;
+            font-weight: 800;
+
+            letter-spacing: -0.5px;
+        }
+
+        .metric-unit {
+            margin-left: 3px;
+
+            color: var(--muted);
+
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .progress-card {
+            margin-top: 12px;
+
+            padding: 19px;
+
+            border-radius: var(--radius-lg);
+
+            background: var(--surface);
+
+            border: 1px solid rgba(255, 255, 255, 0.055);
+        }
+
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            gap: 12px;
+        }
+
+        .progress-title {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .progress-count {
+            color: var(--green);
+
+            font-size: 14px;
+            font-weight: 750;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+
+            margin-top: 14px;
+
+            overflow: hidden;
+
+            border-radius: 100px;
+
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .progress-fill {
+            width: 0;
+            height: 100%;
+
+            border-radius: inherit;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    #5adf48,
+                    var(--green)
+                );
+
+            transition: width 0.4s ease;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+
+            gap: 10px;
+        }
+
+        .task {
+            display: grid;
+            grid-template-columns: 52px 1fr auto;
+            align-items: center;
+
+            gap: 13px;
+
+            min-height: 76px;
+
+            padding: 13px 14px;
+
+            border-radius: var(--radius-lg);
+
+            background: var(--surface);
+
+            border: 1px solid rgba(255, 255, 255, 0.055);
+        }
+
+        .task-time {
+            color: #cbd6d2;
+
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .task-main {
+            min-width: 0;
+        }
+
+        .task-title {
+            font-size: 15px;
+            font-weight: 680;
+
+            line-height: 1.32;
+        }
+
+        .task-status {
+            margin-top: 5px;
+
+            color: var(--muted);
+
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .task-icon {
+            width: 39px;
+            height: 39px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 13px;
+
+            background: rgba(255, 255, 255, 0.055);
+
+            font-size: 18px;
+        }
+
+        .task.completed {
+            opacity: 0.65;
+        }
+
+        .task.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        .task.completed .task-status {
+            color: var(--green);
+        }
+
+        .task.due {
+            border-color: rgba(140, 255, 90, 0.24);
+            background: var(--green-soft);
+        }
+
+        .task.due .task-status {
+            color: var(--green);
+        }
+
+        .task.overdue {
+            border-color: rgba(255, 123, 123, 0.20);
+        }
+
+        .task.overdue .task-status {
+            color: var(--red);
+        }
+
+        .task.skipped .task-status {
+            color: var(--yellow);
+        }
+
+        .empty {
+            padding: 28px 20px;
+
+            border-radius: var(--radius-lg);
+
+            background: var(--surface);
+
+            color: var(--muted);
+
+            text-align: center;
+
+            line-height: 1.45;
+        }
+
+        .loading {
+            padding: 40px 20px;
+
+            color: var(--muted);
+
+            text-align: center;
+        }
+
+        .error {
+            padding: 20px;
+
+            border-radius: var(--radius-lg);
+
+            background: rgba(255, 123, 123, 0.10);
+
+            color: #ffaaaa;
+
+            line-height: 1.45;
+        }
+
+        .bottom-nav {
+            position: fixed;
+
+            left: 0;
+            right: 0;
+            bottom: 0;
+
+            z-index: 20;
+
+            padding:
+                10px
+                16px
+                calc(10px + env(safe-area-inset-bottom));
+
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(13, 23, 20, 0),
+                    rgba(13, 23, 20, 0.94) 28%,
+                    rgba(13, 23, 20, 0.99)
+                );
+        }
+
+        .bottom-nav-inner {
+            width: 100%;
+            max-width: 720px;
+
+            margin: 0 auto;
+
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            gap: 10px;
+        }
+
+        .nav-button {
+            min-height: 58px;
+
+            border: 0;
+            border-radius: 18px;
+
+            color: var(--text);
+
+            background: var(--surface-light);
+
+            font-weight: 750;
+
+            cursor: pointer;
+        }
+
+        .nav-button.primary {
+            color: #0b180d;
+
+            background: var(--green);
+        }
+
+        .nav-main {
+            display: block;
+
+            font-size: 14px;
+        }
+
+        .nav-sub {
+            display: block;
+
+            margin-top: 2px;
+
+            font-size: 10px;
+            font-weight: 650;
+
+            opacity: 0.68;
+        }
+
+        @media (min-width: 600px) {
+            body {
+                padding-top: 26px;
+            }
+
+            .hero {
+                min-height: 240px;
+            }
+
+            .summary-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
 </head>
 
 <body>
-    <h1>Health Secretary</h1>
-    <h2>Сегодня</h2>
 
-    <div id="status">
-        Загрузка...
+<div class="app">
+
+    <section class="hero">
+
+        <div class="brand">
+            <div class="brand-icon">💚</div>
+
+            <div>
+                <div class="brand-name">
+                    Health Secretary
+                </div>
+
+                <div class="brand-caption">
+                    Ваш персональный секретарь здоровья
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-content">
+
+            <div
+                class="date"
+                id="today-date"
+            >
+                Сегодня
+            </div>
+
+            <div
+                class="greeting"
+                id="greeting"
+            >
+                Добрый вечер
+            </div>
+
+            <div class="hero-subtitle">
+                Вот ваш план на сегодня
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <div
+        id="loading"
+        class="loading"
+    >
+        Загружаю ваш день...
     </div>
 
-    <pre id="data"></pre>
 
-    <script>
-        const tg = window.Telegram.WebApp;
+    <div
+        id="error"
+        class="error"
+        hidden
+    ></div>
 
-        tg.ready();
-        tg.expand();
 
-        async function loadToday() {
-            const status = document.getElementById("status");
-            const data = document.getElementById("data");
+    <main
+        id="content"
+        hidden
+    >
 
-            if (!tg.initData) {
-                status.textContent =
-                    "Откройте эту страницу из Telegram.";
-                return;
+        <section class="section">
+
+            <div class="section-title-row">
+                <h2 class="section-title">
+                    Обзор дня
+                </h2>
+            </div>
+
+            <div class="summary-grid">
+
+                <div class="metric-card">
+                    <div class="metric-label">
+                        Выполнено
+                    </div>
+
+                    <div class="metric-value">
+                        <span id="completed-count">0</span>
+                        <span class="metric-unit">
+                            задач
+                        </span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">
+                        Шаги
+                    </div>
+
+                    <div class="metric-value">
+                        <span id="steps-count">0</span>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="progress-card">
+
+                <div class="progress-top">
+
+                    <div class="progress-title">
+                        План на сегодня
+                    </div>
+
+                    <div
+                        class="progress-count"
+                        id="progress-count"
+                    >
+                        0 из 0
+                    </div>
+
+                </div>
+
+                <div class="progress-track">
+                    <div
+                        class="progress-fill"
+                        id="progress-fill"
+                    ></div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="section">
+
+            <div class="section-title-row">
+
+                <h2 class="section-title">
+                    Сегодня
+                </h2>
+
+                <div
+                    class="section-caption"
+                    id="tasks-caption"
+                ></div>
+
+            </div>
+
+            <div
+                class="task-list"
+                id="task-list"
+            ></div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<div class="bottom-nav">
+
+    <div class="bottom-nav-inner">
+
+        <button
+            class="nav-button primary"
+            id="secretary-button"
+            type="button"
+        >
+            <span class="nav-main">
+                🤖 Секретарь
+            </span>
+
+            <span class="nav-sub">
+                спросить или добавить
+            </span>
+        </button>
+
+
+        <button
+            class="nav-button"
+            id="settings-button"
+            type="button"
+        >
+            <span class="nav-main">
+                ⚙️ Настройки
+            </span>
+
+            <span class="nav-sub">
+                план и профиль
+            </span>
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+    const tg = window.Telegram.WebApp;
+
+    tg.ready();
+    tg.expand();
+
+    try {
+        tg.setHeaderColor("#0d1714");
+        tg.setBackgroundColor("#0d1714");
+    } catch (error) {
+        console.debug("Telegram theme API unavailable");
+    }
+
+
+    const statusLabels = {
+        planned: "Запланировано",
+        due: "Сейчас",
+        overdue: "Просрочено",
+        completed: "Выполнено",
+        skipped: "Пропущено"
+    };
+
+
+    const kindIcons = {
+        medication: "💊",
+        measurement: "❤️",
+        blood_pressure: "❤️",
+        exercise: "🏃",
+        workout: "🏋️",
+        nutrition: "🍽️",
+        meal: "🍽️",
+        weight: "⚖️",
+        mood: "😊",
+        activity: "👟"
+    };
+
+
+    function formatDate(dateString) {
+        const date = new Date(
+            dateString + "T12:00:00"
+        );
+
+        return new Intl.DateTimeFormat(
+            "ru-RU",
+            {
+                weekday: "long",
+                day: "numeric",
+                month: "long"
             }
+        ).format(date);
+    }
 
-            try {
-                const response = await fetch(
+
+    function getGreeting(name) {
+        const hour = new Date().getHours();
+
+        let greeting = "Добрый вечер";
+
+        if (hour >= 5 && hour < 12) {
+            greeting = "Доброе утро";
+        } else if (hour >= 12 && hour < 18) {
+            greeting = "Добрый день";
+        } else if (hour >= 18 && hour < 23) {
+            greeting = "Добрый вечер";
+        } else {
+            greeting = "Доброй ночи";
+        }
+
+        if (name) {
+            return `${greeting}, ${name}`;
+        }
+
+        return greeting;
+    }
+
+
+    function getTaskIcon(kind) {
+        return kindIcons[kind] || "•";
+    }
+
+
+    function renderTasks(tasks) {
+        const container =
+            document.getElementById("task-list");
+
+        const caption =
+            document.getElementById("tasks-caption");
+
+        container.innerHTML = "";
+
+        caption.textContent =
+            `${tasks.length} задач`;
+
+
+        if (!tasks.length) {
+            container.innerHTML = `
+                <div class="empty">
+                    На сегодня активных задач нет.
+                </div>
+            `;
+
+            return;
+        }
+
+
+        for (const task of tasks) {
+
+            const element =
+                document.createElement("div");
+
+            element.className =
+                `task ${task.status}`;
+
+
+            const label =
+                statusLabels[task.status]
+                || task.status;
+
+
+            element.innerHTML = `
+                <div class="task-time">
+                    ${task.time}
+                </div>
+
+                <div class="task-main">
+
+                    <div class="task-title">
+                        ${escapeHtml(task.title)}
+                    </div>
+
+                    <div class="task-status">
+                        ${label}
+                    </div>
+
+                </div>
+
+                <div class="task-icon">
+                    ${getTaskIcon(task.kind)}
+                </div>
+            `;
+
+
+            container.appendChild(element);
+        }
+    }
+
+
+    function escapeHtml(value) {
+        const div =
+            document.createElement("div");
+
+        div.textContent =
+            value || "";
+
+        return div.innerHTML;
+    }
+
+
+    function renderToday(payload) {
+
+        const completed =
+            payload.summary?.completed || 0;
+
+        const total =
+            payload.summary?.total || 0;
+
+        const steps =
+            payload.activity?.steps || 0;
+
+
+        document.getElementById(
+            "today-date"
+        ).textContent =
+            formatDate(payload.date);
+
+
+        document.getElementById(
+            "greeting"
+        ).textContent =
+            getGreeting(
+                payload.user?.first_name
+            );
+
+
+        document.getElementById(
+            "completed-count"
+        ).textContent =
+            completed;
+
+
+        document.getElementById(
+            "steps-count"
+        ).textContent =
+            new Intl.NumberFormat(
+                "ru-RU"
+            ).format(steps);
+
+
+        document.getElementById(
+            "progress-count"
+        ).textContent =
+            `${completed} из ${total}`;
+
+
+        const percentage =
+            total > 0
+                ? Math.min(
+                    100,
+                    Math.round(
+                        completed / total * 100
+                    )
+                )
+                : 0;
+
+
+        document.getElementById(
+            "progress-fill"
+        ).style.width =
+            `${percentage}%`;
+
+
+        renderTasks(
+            payload.tasks || []
+        );
+    }
+
+
+    async function loadToday() {
+
+        const loading =
+            document.getElementById("loading");
+
+        const errorBox =
+            document.getElementById("error");
+
+        const content =
+            document.getElementById("content");
+
+
+        if (!tg.initData) {
+
+            loading.hidden = true;
+
+            errorBox.hidden = false;
+
+            errorBox.textContent =
+                "Эту страницу нужно открыть из Telegram.";
+
+            return;
+        }
+
+
+        try {
+
+            const response =
+                await fetch(
                     "/api/telegram/today/",
                     {
                         headers: {
-                            "X-Telegram-Init-Data": tg.initData
+                            "X-Telegram-Init-Data":
+                                tg.initData
                         }
                     }
                 );
 
-                const payload = await response.json();
 
-                if (!response.ok) {
-                    status.textContent =
-                        payload.error || "Ошибка загрузки.";
-                    return;
-                }
+            const payload =
+                await response.json();
 
-                status.textContent = "Данные загружены";
 
-                data.textContent = JSON.stringify(
-                    payload,
-                    null,
-                    2
+            if (!response.ok) {
+
+                throw new Error(
+                    payload.error
+                    || "Ошибка загрузки данных"
                 );
-            } catch (error) {
-                status.textContent =
-                    "Не удалось загрузить данные.";
             }
-        }
 
-        loadToday();
-    </script>
+
+            renderToday(payload);
+
+
+            loading.hidden = true;
+            content.hidden = false;
+
+
+        } catch (error) {
+
+            loading.hidden = true;
+
+            errorBox.hidden = false;
+
+            errorBox.textContent =
+                error.message
+                || "Не удалось загрузить данные.";
+        }
+    }
+
+
+    document.getElementById(
+        "secretary-button"
+    ).addEventListener(
+        "click",
+        () => {
+            tg.close();
+        }
+    );
+
+
+    document.getElementById(
+        "settings-button"
+    ).addEventListener(
+        "click",
+        () => {
+            tg.showAlert(
+                "Настройки добавим следующим экраном."
+            );
+        }
+    );
+
+
+    loadToday();
+</script>
+
 </body>
 </html>
