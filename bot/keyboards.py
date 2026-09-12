@@ -20,6 +20,7 @@ MOOD_BUTTON = "😊 Настроение"
 CALENDAR_BUTTON = "📅 Календарь"
 SETTINGS_BUTTON = "⚙️ Настройки"
 AI_BUTTON = "🤖 AI-консультант"
+TODAY_BUTTON = "📋 Сегодня"
 
 CATEGORY_ICONS = {
     "nutrition": "🍽",
@@ -38,6 +39,7 @@ def main_keyboard() -> ReplyKeyboardMarkup:
     """Постоянная клавиатура внизу экрана с разделами."""
     return ReplyKeyboardMarkup(
         keyboard=[
+            [KeyboardButton(text=TODAY_BUTTON)],
             [KeyboardButton(text="🍽 Питание"), KeyboardButton(text=EXERCISE_BUTTON)],
             [KeyboardButton(text="💊 Медицина"), KeyboardButton(text="❤️ Давление")],
             [KeyboardButton(text="⚖️ Вес"), KeyboardButton(text=MOOD_BUTTON)],
@@ -47,7 +49,6 @@ def main_keyboard() -> ReplyKeyboardMarkup:
         resize_keyboard=True,
         is_persistent=True,
     )
-
 
 def calendar_categories_keyboard() -> InlineKeyboardMarkup:
     """Inline-меню выбора раздела для просмотра прогресса за 30 дней."""

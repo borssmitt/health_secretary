@@ -58,6 +58,7 @@ from .keyboards import (
     AI_BUTTON,
     CATEGORY_ICONS,
     WEEKDAYS_SHORT,
+    TODAY_BUTTON,
 )
 from .calendar_view import build_month_keyboard, shift_month
 
@@ -743,6 +744,102 @@ async def show_medication_list(target, user):
 async def cmd_meds(message: Message):
     user = await get_or_create_user(message.from_user)
     await show_medication_list(message, user)
+
+@router.message(F.text == TODAY_BUTTON)
+async def handle_today_button(message: Message):
+    from diary.services import (
+        get_or_generate_daily_tasks,
+        get_effective_task_status,
+    )
+
+    user = await get_or_create_user(message.from_user)
+
+    @sync_to_async
+    def _get_tasks():
+        tasks = list(
+            get_or_generate_daily_tasks(
+                user=user,
+                target_date=timezone.localdate(),
+            ).select_related("plan_item")
+        )
+
+        now = timezone.now()
+
+        result = []
+
+        for task in tasks:
+            result.append(
+                {
+                    "id": task.id,
+                    "title": task.title,
+                    "kind": task.kind,
+                    "planned_at": timezone.localtime(
+                        task.planned_at
+                    ),
+                    "status": get_effective_task_status(
+                        task,
+                        now=now,
+                    ),
+                }
+            )
+
+        return result
+
+    tasks = await _get_tasks()
+
+    today = timezone.localdate()
+
+    if not tasks:
+        await message.answer(
+            f"📋 Сегодня, {today:%d.%m.%Y}\n\n"
+            "На сегодня пока ничего не запланировано."
+        )
+        return
+
+    status_icons = {
+        "planned": "⏳",
+        "due": "🔔",
+        "overdue": "⚠️",
+        "completed": "✅",
+        "skipped": "⏭",
+        "cancelled": "❌",
+    }
+
+    lines = [
+        f"📋 Сегодня, {today:%d.%m.%Y}",
+        "",
+    ]
+
+    completed_count = 0
+    active_count = 0
+
+    for task in tasks:
+        status = task["status"]
+
+        if status == "completed":
+            completed_count += 1
+
+        if status != "cancelled":
+            active_count += 1
+
+        icon = status_icons.get(status, "•")
+        time_text = task["planned_at"].strftime("%H:%M")
+
+        lines.append(
+            f"{icon} {time_text}  {task['title']}"
+        )
+
+    lines.extend(
+        [
+            "",
+            f"Выполнено: {completed_count} из {active_count}",
+        ]
+    )
+
+    await message.answer(
+        "\n".join(lines),
+        reply_markup=main_keyboard(),
+    )
 
 @router.callback_query(F.data == "meds:list")
 async def handle_meds_list(callback: CallbackQuery):
