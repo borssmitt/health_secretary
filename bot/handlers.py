@@ -31,10 +31,12 @@ from .states import MedSetup, ExercisePlanSetup, GoalSetup, CheckinSetup, Profil
 from .charts import build_line_chart, build_pressure_chart, build_frequency_chart
 from .calories import calculate_targets, GOAL_LABELS
 from .consultant import build_user_summary, get_consultant_response
+from .medication_parser import parse_medication_command
 from .keyboards import (
     main_keyboard,
     calendar_categories_keyboard,
     medicine_extra_keyboard,
+    medication_confirmation_keyboard,
     med_taken_keyboard,
     scale_keyboard,
     exercise_menu_keyboard,
@@ -682,7 +684,10 @@ async def cmd_add_med(message: Message):
             user=user,
             name=name,
             dosage=dosage,
-            time=f"{hh:02d}:{mm:02d}:00",
+            time=datetime.strptime(
+                    f"{hh:02d}:{mm:02d}",
+                    "%H:%M",
+                ).time(),
         )
 
         sync_medication_plan(med)
@@ -727,11 +732,17 @@ async def handle_category_button(message: Message):
     if category == "medicine":
         await message.answer(
             f"Раздел выбран: {label}\n\n"
-            f"Просто скажи «принял витамин D» — запишу как разовую заметку.\n"
-            f"А если нужно, чтобы бот сам напоминал по расписанию — жми кнопку ниже.",
+            "Можно просто отметить разовый приём, например: «принял витамин D».\n\n"
+            "А чтобы создать регулярное расписание, скажи или напиши одной фразой, например:\n"
+            "«Магний 200 мг каждый день в 21:30»\n"
+            "или «Омега 3 одна капсула в 9 и в 21».\n\n"
+            "Перед сохранением я обязательно покажу, как понял команду.",
             reply_markup=main_keyboard(),
         )
-        await message.answer("⚙️ Настройка регулярных напоминаний:", reply_markup=medicine_extra_keyboard())
+        await message.answer(
+            "⚙️ Можно также запустить отдельную настройку:",
+            reply_markup=medicine_extra_keyboard(),
+        )
         return
 
     await message.answer(
@@ -1357,98 +1368,358 @@ async def handle_chart(callback: CallbackQuery):
 
 # ---------- настройка регулярного приёма лекарств (диалог) ----------
 
-@router.callback_query(F.data == "medsetup:start")
-async def medsetup_start(callback: CallbackQuery, state: FSMContext):
-    await state.set_state(MedSetup.waiting_for_name)
-    await callback.message.answer(
-        "Какое лекарство/витамин и дозировка?\nНапример: «Витамин D3, 2000 МЕ»"
+def _format_medication_proposal(data: dict) -> str:
+    name = data.get("name") or "не распознано"
+    dosage = data.get("dosage") or "не указана"
+    times = data.get("times") or []
+    times_str = ", ".join(times) if times else "не распознано"
+
+    return (
+        "💊 Я понял так:\n\n"
+        f"Препарат: {name}\n"
+        f"Дозировка: {dosage}\n"
+        f"Время: {times_str}\n"
+        "Повтор: каждый день\n"
+        "Напоминание: до подтверждения\n\n"
+        "Сохранить этот план?"
     )
+
+
+async def _show_medication_proposal(
+    message: Message,
+    state: FSMContext,
+    proposal: dict,
+):
+    await state.update_data(
+        med_name=proposal.get("name"),
+        med_dosage=proposal.get("dosage"),
+        med_times=proposal.get("times", []),
+        med_raw_text=proposal.get("raw_text", ""),
+    )
+
+    await state.set_state(MedSetup.waiting_for_confirmation)
+
+    await message.answer(
+        _format_medication_proposal(proposal),
+        reply_markup=medication_confirmation_keyboard(),
+    )
+
+
+@router.callback_query(F.data == "medsetup:start")
+async def medsetup_start(
+    callback: CallbackQuery,
+    state: FSMContext,
+):
+    await state.clear()
+    await state.set_state(MedSetup.waiting_for_name)
+
+    await callback.message.answer(
+        "Скажи или напиши лекарство, дозировку и время одной фразой.\n\n"
+        "Например:\n"
+        "«Магний 200 мг каждый день в 21:30»\n"
+        "«Омега 3 одна капсула в 9 и в 21»\n\n"
+        "Если удобнее, можно сначала назвать только препарат и дозировку — "
+        "тогда я отдельно спрошу время.\n\n"
+        "/cancel — выйти без сохранения."
+    )
+
     await callback.answer()
 
 
-async def _get_text_from_message(message: Message, bot) -> str | None:
-    """Достаёт текст из сообщения: либо готовый текст, либо расшифровывает голос.
-    Возвращает None, если сообщение не текстовое и не голосовое (стикер, фото и т.д.)."""
+async def _get_text_from_message(
+    message: Message,
+    bot,
+) -> str | None:
+    """
+    Достаёт текст из сообщения:
+    обычный текст или расшифрованное голосовое сообщение.
+    """
+
     if message.text:
         return message.text.strip()
 
     if message.voice:
         file = await bot.get_file(message.voice.file_id)
-        with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tmp:
-            await bot.download_file(file.file_path, destination=tmp.name)
+
+        with tempfile.NamedTemporaryFile(
+            suffix=".ogg",
+            delete=False,
+        ) as tmp:
+            await bot.download_file(
+                file.file_path,
+                destination=tmp.name,
+            )
             tmp_path = tmp.name
+
         try:
             text = transcribe_audio(tmp_path)
         finally:
             os.remove(tmp_path)
+
         return text.strip()
 
     return None
 
 
 @router.message(MedSetup.waiting_for_name)
-async def medsetup_got_name(message: Message, state: FSMContext, bot):
+async def medsetup_got_name(
+    message: Message,
+    state: FSMContext,
+    bot,
+):
     text = await _get_text_from_message(message, bot)
+
     if not text:
-        await message.answer("Не понял. Напиши или надиктуй название лекарства и дозировку.")
+        await message.answer(
+            "Не понял. Напиши или надиктуй "
+            "название лекарства, дозировку и время."
+        )
         return
 
-    await state.update_data(name=text)
+    proposal = parse_medication_command(text)
+
+    # Пользователь сразу сказал всю команду:
+    # название + дозировка + время.
+    if proposal["valid"]:
+        await _show_medication_proposal(
+            message=message,
+            state=state,
+            proposal=proposal,
+        )
+        return
+
+    # Если времени нет, сохраняем разобранное название/дозировку
+    # только во временном FSM-состоянии. В БД пока ничего не пишем.
+    await state.update_data(
+        med_name=proposal.get("name") or text.strip(),
+        med_dosage=proposal.get("dosage"),
+        med_raw_text=text.strip(),
+    )
+
     await state.set_state(MedSetup.waiting_for_time)
+
     await message.answer(
-        "Во сколько принимать? Можно голосом или текстом.\n"
-        "Если приёмов несколько в день — просто перечисли: «в 9 и в 21» или «09:00, 21:00».\n"
+        "Название запомнил. Теперь скажи или напиши время приёма.\n"
+        "Если приёмов несколько — перечисли их, например: "
+        "«в 9 и в 21» или «09:00, 21:00».\n\n"
         "/cancel — выйти без сохранения."
     )
 
 
 @router.message(MedSetup.waiting_for_time)
-async def medsetup_got_time(message: Message, state: FSMContext, bot):
+async def medsetup_got_time(
+    message: Message,
+    state: FSMContext,
+    bot,
+):
     text = await _get_text_from_message(message, bot)
+
     if not text:
-        await message.answer("Не понял время. Напиши или надиктуй, например: 09:00, 21:00")
-        return
-
-    data = await state.get_data()
-    name = data.get("name", "Лекарство")
-
-    valid_times = parse_multiple_times(text)
-
-    if not valid_times:
         await message.answer(
-            "Не распознал время. Пример: «09:00, 21:00» или просто «в 9 и в 21».\n"
-            "Попробуй ещё раз, либо набери /cancel, чтобы выйти из настройки."
+            "Не понял время. Напиши или надиктуй, "
+            "например: 09:00, 21:00"
         )
         return
 
-    user = await get_or_create_user(message.from_user)
+    valid_times = parse_multiple_times(text)
 
-    @sync_to_async
-    def _create_all():
-        from diary.services import sync_medication_plan
+    # Новый medication parser также умеет словесное время:
+    # «в десять», «в девять вечера» и т.д.
+    if not valid_times:
+        parsed_time = parse_medication_command(
+            f"Лекарство {text}"
+        )
 
-        created = []
+        valid_times = parsed_time.get("times", [])
 
-        for t in valid_times:
+    if not valid_times:
+        await message.answer(
+            "Не распознал время. Пример: "
+            "«09:00, 21:00», «в 9 и в 21» "
+            "или «в десять вечера».\n"
+            "Попробуй ещё раз, либо набери /cancel."
+        )
+        return
+
+    data = await state.get_data()
+
+    proposal = {
+        "raw_text": data.get("med_raw_text", ""),
+        "name": data.get("med_name") or "Лекарство",
+        "dosage": data.get("med_dosage"),
+        "times": valid_times,
+        "valid": True,
+    }
+
+    await _show_medication_proposal(
+        message=message,
+        state=state,
+        proposal=proposal,
+    )
+
+
+@sync_to_async
+def _create_medications_from_proposal(
+    user: TelegramUser,
+    *,
+    name: str,
+    dosage: str | None,
+    times: list[str],
+):
+    """
+    Создаёт Medication только после явного подтверждения пользователя.
+
+    Для каждого времени создаётся отдельная Medication,
+    после чего синхронизируется PlanItem/DailyTask.
+    """
+
+    from diary.services import sync_medication_plan
+
+    created = []
+
+    with transaction.atomic():
+        for time_str in times:
+            hh, mm = map(int, time_str.split(":"))
+
             med = Medication.objects.create(
                 user=user,
                 name=name,
-                time=f"{t}:00",
+                dosage=dosage or "",
+                time=datetime.strptime(
+                    f"{hh:02d}:{mm:02d}",
+                    "%H:%M",
+                ).time(),
             )
 
             sync_medication_plan(med)
             created.append(med)
 
-        return created
+    return created
 
-    await _create_all()
+
+@router.callback_query(
+    MedSetup.waiting_for_confirmation,
+    F.data == "medproposal:save",
+)
+async def handle_medication_proposal_save(
+    callback: CallbackQuery,
+    state: FSMContext,
+):
+    data = await state.get_data()
+
+    name = data.get("med_name")
+    dosage = data.get("med_dosage")
+    times = data.get("med_times") or []
+
+    if not name or not times:
+        await callback.answer(
+            "Данные предложения потеряны. Создадим заново.",
+            show_alert=True,
+        )
+
+        await state.clear()
+        return
+
+    user = await get_or_create_user(callback.from_user)
+
+    try:
+        await _create_medications_from_proposal(
+            user,
+            name=name,
+            dosage=dosage,
+            times=times,
+        )
+
+    except Exception as e:
+        await callback.answer(
+            "Не получилось сохранить расписание.",
+            show_alert=True,
+        )
+
+        await callback.message.answer(
+            f"⚠️ Ошибка при сохранении: {e}"
+        )
+
+        return
+
+    await state.clear()
+    await callback.answer("Сохранено ✅")
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=None
+        )
+    except Exception:
+        pass
+
+    times_str = ", ".join(times)
+
+    dosage_text = (
+        f" — {dosage}"
+        if dosage
+        else ""
+    )
+
+    await callback.message.answer(
+        f"✅ План сохранён.\n\n"
+        f"💊 {name}{dosage_text}\n"
+        f"⏰ {times_str}\n"
+        f"🔁 Каждый день\n"
+        f"🔔 Напоминать до подтверждения.\n\n"
+        f"Посмотреть активные лекарства — /meds",
+        reply_markup=main_keyboard(),
+    )
+
+
+@router.callback_query(
+    MedSetup.waiting_for_confirmation,
+    F.data == "medproposal:edit",
+)
+async def handle_medication_proposal_edit(
+    callback: CallbackQuery,
+    state: FSMContext,
+):
+    await state.clear()
+    await state.set_state(MedSetup.waiting_for_name)
+
+    await callback.answer()
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=None
+        )
+    except Exception:
+        pass
+
+    await callback.message.answer(
+        "✏️ Хорошо. Скажи или напиши план заново "
+        "одной фразой.\n\n"
+        "Например: "
+        "«Магний 200 мг каждый день в 22:00»."
+    )
+
+
+@router.callback_query(
+    MedSetup.waiting_for_confirmation,
+    F.data == "medproposal:cancel",
+)
+async def handle_medication_proposal_cancel(
+    callback: CallbackQuery,
+    state: FSMContext,
+):
     await state.clear()
 
-    times_str = ", ".join(valid_times)
-    await message.answer(
-        f"✅ Готово! «{name}» — напоминание в {times_str} каждый день.\n"
-        f"В момент приёма пришлю сообщение со звуковым сигналом и кнопкой «Принял».\n\n"
-        f"Посмотреть все расписания — /meds",
+    await callback.answer("Отменено")
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=None
+        )
+    except Exception:
+        pass
+
+    await callback.message.answer(
+        "❌ План не сохранён.",
         reply_markup=main_keyboard(),
     )
 
@@ -1505,7 +1776,11 @@ async def handle_med_taken(callback: CallbackQuery):
 # ---------- голос, текст, фото — обычные записи ----------
 
 @router.message(F.voice)
-async def handle_voice(message: Message, bot):
+async def handle_voice(
+    message: Message,
+    bot,
+    state: FSMContext,
+):
     user = await get_or_create_user(message.from_user)
     await message.answer("🎙 Записываю...")
 
@@ -1522,13 +1797,29 @@ async def handle_voice(message: Message, bot):
         return
     os.remove(tmp_path)
 
-    await _save_and_reply(message, user, text, source="voice")
+    await _save_and_reply(
+        message,
+        user,
+        text,
+        source="voice",
+        state=state,
+    )
 
 
 @router.message(F.text)
-async def handle_text(message: Message):
+async def handle_text(
+    message: Message,
+    state: FSMContext,
+):
     user = await get_or_create_user(message.from_user)
-    await _save_and_reply(message, user, message.text, source="text")
+
+    await _save_and_reply(
+        message,
+        user,
+        message.text,
+        source="text",
+        state=state,
+    )
 
 
 async def _save_and_reply(
@@ -1536,9 +1827,24 @@ async def _save_and_reply(
     user: TelegramUser,
     text: str,
     source: str,
+    state: FSMContext,
 ):
     category = user.active_category or "other"
     value, value_secondary = None, None
+
+    # Раздел задаёт контекст.
+    # Только когда выбран раздел «Медицина»,
+    # пробуем воспринимать фразу как регулярный план.
+    if category == "medicine":
+        proposal = parse_medication_command(text)
+
+        if proposal["valid"]:
+            await _show_medication_proposal(
+                message=message,
+                state=state,
+                proposal=proposal,
+            )
+            return
 
     # Секретарь сам понимает явную фразу о давлении,
     # даже если пользователь заранее не открывал раздел "Давление".
