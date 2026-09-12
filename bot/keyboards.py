@@ -42,21 +42,32 @@ def main_keyboard() -> ReplyKeyboardMarkup:
     """Постоянная клавиатура внизу экрана."""
     return ReplyKeyboardMarkup(
         keyboard=[
-           [
-                KeyboardButton(
-                    text=TODAY_BUTTON,
-                    web_app=WebAppInfo(
-                        url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/"
-                    ),
-                )
-           ],
+            [
+                KeyboardButton(text=TODAY_BUTTON),
+            ],
             [
                 KeyboardButton(text="💊 Медицина"),
                 KeyboardButton(text=METRICS_BUTTON),
             ],
-           ],
+        ],
         resize_keyboard=True,
         is_persistent=True,
+    )
+
+
+def today_webapp_keyboard() -> InlineKeyboardMarkup:
+    """Открывает экран «Сегодня» как полноценный Telegram Mini App."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="📋 Открыть Сегодня",
+                    web_app=WebAppInfo(
+                        url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/"
+                    ),
+                )
+            ]
+        ]
     )
 
 def metrics_keyboard() -> InlineKeyboardMarkup:
