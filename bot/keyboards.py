@@ -21,6 +21,7 @@ CALENDAR_BUTTON = "📅 Календарь"
 SETTINGS_BUTTON = "⚙️ Настройки"
 AI_BUTTON = "🤖 AI-консультант"
 TODAY_BUTTON = "📋 Сегодня"
+METRICS_BUTTON = "📊 Показатели"
 
 CATEGORY_ICONS = {
     "nutrition": "🍽",
@@ -36,18 +37,42 @@ WEEKDAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
 
 def main_keyboard() -> ReplyKeyboardMarkup:
-    """Постоянная клавиатура внизу экрана с разделами."""
+    """Постоянная клавиатура внизу экрана."""
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text=TODAY_BUTTON)],
-            [KeyboardButton(text="🍽 Питание"), KeyboardButton(text=EXERCISE_BUTTON)],
-            [KeyboardButton(text="💊 Медицина"), KeyboardButton(text="❤️ Давление")],
-            [KeyboardButton(text="⚖️ Вес"), KeyboardButton(text=MOOD_BUTTON)],
-            [KeyboardButton(text=CALENDAR_BUTTON), KeyboardButton(text=SETTINGS_BUTTON)],
-            [KeyboardButton(text=AI_BUTTON)],
+            [
+                KeyboardButton(text="💊 Медицина"),
+                KeyboardButton(text=METRICS_BUTTON),
+            ],
         ],
         resize_keyboard=True,
         is_persistent=True,
+    )
+
+def metrics_keyboard() -> InlineKeyboardMarkup:
+    """Выбор показателя для быстрого ввода."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="❤️ Давление",
+                    callback_data="metric:pressure",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="⚖️ Вес",
+                    callback_data="metric:weight",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="😊 Настроение",
+                    callback_data="metric:mood",
+                )
+            ],
+        ]
     )
 
 def calendar_categories_keyboard() -> InlineKeyboardMarkup:

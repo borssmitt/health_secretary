@@ -59,6 +59,8 @@ from .keyboards import (
     CATEGORY_ICONS,
     WEEKDAYS_SHORT,
     TODAY_BUTTON,
+    METRICS_BUTTON,
+    metrics_keyboard,
 )
 from .calendar_view import build_month_keyboard, shift_month
 
@@ -838,6 +840,60 @@ async def handle_today_button(message: Message):
 
     await message.answer(
         "\n".join(lines),
+        reply_markup=main_keyboard(),
+    )
+
+@router.message(F.text == METRICS_BUTTON)
+async def handle_metrics_button(message: Message):
+    await message.answer(
+        "📊 Что хочешь записать?",
+        reply_markup=metrics_keyboard(),
+    )
+
+@router.callback_query(F.data.startswith("metric:"))
+async def handle_metric_select(callback: CallbackQuery):
+    user = await get_or_create_user(callback.from_user)
+
+    category = callback.data.split(":", 1)[1]
+
+    allowed = {
+        "pressure": "❤️ Давление",
+        "weight": "⚖️ Вес",
+        "mood": "😊 Настроение",
+    }
+
+    label = allowed.get(category)
+
+    if label is None:
+        await callback.answer(
+            "Неизвестный показатель.",
+            show_alert=True,
+        )
+        return
+
+    await set_active_category(user, category)
+
+    await callback.answer()
+
+    prompts = {
+        "pressure": (
+            "❤️ Давление выбрано.\n\n"
+            "Напиши или скажи голосом, например:\n"
+            "«128 на 82, пульс 65»"
+        ),
+        "weight": (
+            "⚖️ Вес выбран.\n\n"
+            "Напиши или скажи голосом, например:\n"
+            "«92.4 кг»"
+        ),
+        "mood": (
+            "😊 Настроение выбрано.\n\n"
+            "Расскажи голосом или напиши, как себя чувствуешь."
+        ),
+    }
+
+    await callback.message.answer(
+        prompts[category],
         reply_markup=main_keyboard(),
     )
 
