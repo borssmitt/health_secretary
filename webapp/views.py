@@ -15,6 +15,7 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from urllib.parse import parse_qsl, urlencode
+from urllib.request import urlopen
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -37,6 +38,198 @@ def _make_qr_data_uri(url: str) -> str:
     img.save(buf, format="PNG")
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     return f"data:image/png;base64,{b64}"
+
+def _weather_description(code: int, is_day: bool = True):
+    """
+    Преобразует WMO weather code Open-Meteo
+    в короткое русское описание и иконку.
+    """
+
+    if code == 0:
+        return (
+            "☀️" if is_day else "☾",
+            "ясно",
+        )
+
+    if code in (1, 2):
+        return (
+            "🌤️" if is_day else "☁️",
+            "переменная облачность",
+        )
+
+    if code == 3:
+        return ("☁️", "облачно")
+
+    if code in (45, 48):
+        return ("🌫️", "туман")
+
+    if code in (51, 53, 55, 56, 57):
+        return ("🌦️", "морось")
+
+    if code in (61, 63, 65, 66, 67):
+        return ("🌧️", "дождь")
+
+    if code in (71, 73, 75, 77):
+        return ("❄️", "снег")
+
+    if code in (80, 81, 82):
+        return ("🌦️", "ливень")
+
+    if code in (85, 86):
+        return ("🌨️", "снегопад")
+
+    if code in (95, 96, 99):
+        return ("⛈️", "гроза")
+
+    return ("☁️", "погода")
+
+
+def _get_weather_for_city(city: str):
+    """
+    Получает текущую погоду для города через Open-Meteo.
+
+    При любой внешней ошибке возвращает None,
+    чтобы погода никогда не ломала экран «Сегодня».
+    """
+
+    city = (city or "").strip()
+
+    if not city:
+        return None
+
+    try:
+        geocoding_query = urlencode(
+            {
+                "name": city,
+                "count": 1,
+                "language": "ru",
+                "format": "json",
+            }
+        )
+
+        geocoding_url = (
+            "https://geocoding-api.open-meteo.com"
+            "/v1/search?"
+            f"{geocoding_query}"
+        )
+
+        with urlopen(
+            geocoding_url,
+            timeout=4,
+        ) as response:
+            location_data = json.loads(
+                response.read().decode("utf-8")
+            )
+
+        results = location_data.get(
+            "results",
+            [],
+        )
+
+        if not results:
+            return None
+
+        location = results[0]
+
+        latitude = location.get("latitude")
+        longitude = location.get("longitude")
+
+        if latitude is None or longitude is None:
+            return None
+
+        weather_query = urlencode(
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "current": (
+                    "temperature_2m,"
+                    "weather_code,"
+                    "is_day"
+                ),
+                "timezone": "auto",
+            }
+        )
+
+        weather_url = (
+            "https://api.open-meteo.com"
+            "/v1/forecast?"
+            f"{weather_query}"
+        )
+
+        with urlopen(
+            weather_url,
+            timeout=4,
+        ) as response:
+            weather_data = json.loads(
+                response.read().decode("utf-8")
+            )
+
+        current = weather_data.get(
+            "current",
+            {},
+        )
+
+        temperature = current.get(
+            "temperature_2m"
+        )
+
+        weather_code = current.get(
+            "weather_code"
+        )
+
+        is_day = bool(
+            current.get(
+                "is_day",
+                1,
+            )
+        )
+
+        if temperature is None:
+            return None
+
+        try:
+            weather_code = int(
+                weather_code
+            )
+        except (TypeError, ValueError):
+            weather_code = -1
+
+        icon, description = (
+            _weather_description(
+                weather_code,
+                is_day=is_day,
+            )
+        )
+
+        display_city = (
+            location.get("name")
+            or city
+        )
+
+        temperature = round(
+            float(temperature)
+        )
+
+        sign = (
+            "+"
+            if temperature > 0
+            else ""
+        )
+
+        return {
+            "city": display_city,
+            "temperature": (
+                f"{sign}{temperature}°"
+            ),
+            "caption": (
+                f"{sign}{temperature}° · "
+                f"{description}"
+            ),
+            "icon": icon,
+        }
+
+    except Exception:
+        return None
 
 
 def landing(request):
@@ -220,6 +413,7 @@ def activity_today(request):
 
     today = timezone.localtime(timezone.now()).date()
     activity = DailyActivity.objects.filter(user=user, date=today).first()
+
     return JsonResponse({
         "date": str(today),
         "steps": activity.steps if activity else 0,
@@ -501,6 +695,12 @@ def telegram_today_api(request):
         user=user,
         date=today,
     ).first()
+    weather = None
+
+    if user.weather_enabled and user.city:
+        weather = _get_weather_for_city(
+            user.city
+        )
 
     return JsonResponse(
         {
@@ -529,6 +729,7 @@ def telegram_today_api(request):
                     else None
                 ),
             },
+            "weather": weather,
             "tasks": task_items,
         }
     )
