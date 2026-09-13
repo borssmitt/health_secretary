@@ -63,7 +63,7 @@ def today_webapp_keyboard() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(
                     text="📋 Открыть Сегодня",
                     web_app=WebAppInfo(
-                    url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/?v=2"
+                        url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/?v=2"
                     ),
                 )
             ]

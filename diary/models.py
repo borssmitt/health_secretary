@@ -35,6 +35,17 @@ class TelegramUser(models.Model):
     height_cm = models.FloatField(blank=True, null=True)
     age = models.PositiveIntegerField(blank=True, null=True)
     goal = models.CharField(max_length=10, choices=GOAL_CHOICES, blank=True, null=True)
+    city = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        help_text="Город пользователя для погоды и локальных данных",
+    )
+
+    weather_enabled = models.BooleanField(
+        default=True,
+        help_text="Показывать погоду на экране Сегодня",
+    )
     web_user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="telegram_profile",
         help_text="Веб-аккаунт (email+пароль), привязанный к этому Telegram-пользователю",
