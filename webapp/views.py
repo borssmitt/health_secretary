@@ -315,7 +315,7 @@ def telegram_settings(request):
         "webapp/telegram/settings.html",
     )
 
-
+@csrf_exempt
 def telegram_settings_api(request):
     """
     Чтение и сохранение настроек Telegram Mini App.
