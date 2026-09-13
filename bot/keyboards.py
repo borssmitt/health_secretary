@@ -37,19 +37,10 @@ CATEGORY_ICONS = {
 
 WEEKDAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
-
 def main_keyboard() -> ReplyKeyboardMarkup:
     """Постоянная клавиатура внизу экрана."""
     return ReplyKeyboardMarkup(
         keyboard=[
-            [
-                KeyboardButton(
-                    text=TODAY_BUTTON,
-                    web_app=WebAppInfo(
-                        url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/?v=2"
-                    ),
-                ),
-            ],
             [
                 KeyboardButton(text="💊 Медицина"),
                 KeyboardButton(text=METRICS_BUTTON),
@@ -58,7 +49,6 @@ def main_keyboard() -> ReplyKeyboardMarkup:
         resize_keyboard=True,
         is_persistent=True,
     )
-
 
 def today_webapp_keyboard() -> InlineKeyboardMarkup:
     """Открывает экран «Сегодня» как полноценный Telegram Mini App."""
