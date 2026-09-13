@@ -43,7 +43,12 @@ def main_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text=TODAY_BUTTON),
+                KeyboardButton(
+                    text=TODAY_BUTTON,
+                    web_app=WebAppInfo(
+                        url=f"{settings.SITE_BASE_URL.rstrip('/')}/telegram/today/?v=2"
+                    ),
+                ),
             ],
             [
                 KeyboardButton(text="💊 Медицина"),
