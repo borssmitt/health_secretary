@@ -306,6 +306,114 @@ def telegram_today(request):
         "webapp/telegram/today.html",
     )
 
+def telegram_settings(request):
+    """
+    HTML-оболочка настроек Telegram Mini App.
+    """
+    return render(
+        request,
+        "webapp/telegram/settings.html",
+    )
+
+
+def telegram_settings_api(request):
+    """
+    Чтение и сохранение настроек Telegram Mini App.
+    """
+
+    init_data = request.headers.get(
+        "X-Telegram-Init-Data",
+        "",
+    )
+
+    telegram_data = _validate_telegram_init_data(init_data)
+
+    if telegram_data is None:
+        return JsonResponse(
+            {"error": "Неверные Telegram initData"},
+            status=401,
+        )
+
+    try:
+        telegram_id = int(telegram_data["id"])
+    except (TypeError, ValueError, KeyError):
+        return JsonResponse(
+            {"error": "Некорректный Telegram user"},
+            status=401,
+        )
+
+    try:
+        user = TelegramUser.objects.get(
+            telegram_id=telegram_id,
+        )
+    except TelegramUser.DoesNotExist:
+        return JsonResponse(
+            {"error": "Пользователь Health Secretary не найден"},
+            status=404,
+        )
+
+    if request.method == "GET":
+        return JsonResponse(
+            {
+                "city": user.city,
+                "weather_enabled": user.weather_enabled,
+            }
+        )
+
+    if request.method != "POST":
+        return JsonResponse(
+            {"error": "Метод не поддерживается"},
+            status=405,
+        )
+
+    try:
+        payload = json.loads(
+            request.body.decode("utf-8")
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse(
+            {"error": "Некорректные данные"},
+            status=400,
+        )
+
+    city = str(
+        payload.get("city", "")
+    ).strip()
+
+    if len(city) > 120:
+        return JsonResponse(
+            {"error": "Название города слишком длинное"},
+            status=400,
+        )
+
+    weather_enabled = payload.get(
+        "weather_enabled",
+        True,
+    )
+
+    if not isinstance(weather_enabled, bool):
+        return JsonResponse(
+            {"error": "Некорректная настройка погоды"},
+            status=400,
+        )
+
+    user.city = city
+    user.weather_enabled = weather_enabled
+
+    user.save(
+        update_fields=[
+            "city",
+            "weather_enabled",
+        ]
+    )
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "city": user.city,
+            "weather_enabled": user.weather_enabled,
+        }
+    )
 
 def telegram_today_api(request):
     """

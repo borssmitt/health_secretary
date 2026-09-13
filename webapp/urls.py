@@ -23,6 +23,16 @@ urlpatterns = [
         views.telegram_today,
         name="telegram_today",
     ),
+        path(
+        "telegram/settings/",
+        views.telegram_settings,
+        name="telegram_settings",
+    ),
+    path(
+        "api/telegram/settings/",
+        views.telegram_settings_api,
+        name="telegram_settings_api",
+    ),
     path(
         "api/telegram/today/",
         views.telegram_today_api,

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    >
+
+    <title>Настройки — Health Secretary</title>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 18px 120px;
+
+            min-height: 100vh;
+
+            background: #031821;
+            color: #f4f7f8;
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Arial,
+                sans-serif;
+        }
+
+        .app {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 28px;
+
+            font-size: 34px;
+            line-height: 1.05;
+        }
+
+        .card {
+            padding: 22px;
+
+            border-radius: 28px;
+
+            background: rgba(8, 39, 50, 0.96);
+
+            border:
+                1px solid rgba(154, 203, 215, 0.20);
+        }
+
+        .section-title {
+            margin-bottom: 18px;
+
+            color: #9cabaf;
+
+            font-size: 14px;
+            font-weight: 700;
+
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        label {
+            display: block;
+
+            margin-bottom: 8px;
+
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        input[type="text"] {
+            width: 100%;
+
+            padding: 15px 16px;
+
+            border:
+                1px solid rgba(154, 203, 215, 0.22);
+
+            border-radius: 16px;
+
+            outline: none;
+
+            background: #0a2732;
+            color: #f4f7f8;
+
+            font-size: 17px;
+        }
+
+        .switch-row {
+            margin-top: 22px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 20px;
+        }
+
+        .switch-copy {
+            min-width: 0;
+        }
+
+        .switch-title {
+            font-size: 16px;
+            font-weight: 750;
+        }
+
+        .switch-caption {
+            margin-top: 4px;
+
+            color: #9cabaf;
+
+            font-size: 13px;
+        }
+
+        .switch {
+            width: 54px;
+            height: 30px;
+
+            position: relative;
+
+            flex: 0 0 auto;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            inset: 0;
+
+            border-radius: 999px;
+
+            background: #31464d;
+
+            transition: 0.2s;
+        }
+
+        .slider::before {
+            content: "";
+
+            position: absolute;
+
+            width: 24px;
+            height: 24px;
+
+            left: 3px;
+            top: 3px;
+
+            border-radius: 50%;
+
+            background: white;
+
+            transition: 0.2s;
+        }
+
+        .switch input:checked + .slider {
+            background: #65f477;
+        }
+
+        .switch input:checked + .slider::before {
+            transform: translateX(24px);
+        }
+
+        .actions {
+            position: fixed;
+
+            left: 0;
+            right: 0;
+            bottom: 0;
+
+            padding:
+                12px
+                18px
+                calc(20px + env(safe-area-inset-bottom));
+
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(3, 24, 33, 0),
+                    rgba(3, 24, 33, 0.98) 35%
+                );
+        }
+
+        .actions-inner {
+            max-width: 720px;
+            margin: 0 auto;
+
+            display: grid;
+            grid-template-columns: 1fr 1.35fr;
+
+            gap: 10px;
+        }
+
+        button {
+            min-height: 58px;
+
+            border: 0;
+            border-radius: 18px;
+
+            font: inherit;
+            font-weight: 800;
+        }
+
+        .secondary {
+            background: #0d3442;
+            color: #f4f7f8;
+        }
+
+        .primary {
+            background: #65f477;
+            color: #06241f;
+        }
+
+        .message {
+            margin-top: 16px;
+
+            color: #65f477;
+
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .error {
+            color: #ef6c7c;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <h1>
+        Настройки
+    </h1>
+
+    <div class="card">
+
+        <div class="section-title">
+            Местоположение
+        </div>
+
+        <label for="city">
+            Город
+        </label>
+
+        <input
+            id="city"
+            type="text"
+            maxlength="120"
+            placeholder="Например, Буча"
+            autocomplete="address-level2"
+        >
+
+        <div class="switch-row">
+
+            <div class="switch-copy">
+                <div class="switch-title">
+                    Показывать погоду
+                </div>
+
+                <div class="switch-caption">
+                    На экране «Сегодня»
+                </div>
+            </div>
+
+            <label class="switch">
+                <input
+                    id="weather-enabled"
+                    type="checkbox"
+                >
+
+                <span class="slider"></span>
+            </label>
+
+        </div>
+
+        <div
+            class="message"
+            id="message"
+        ></div>
+
+    </div>
+
+</div>
+
+
+<div class="actions">
+
+    <div class="actions-inner">
+
+        <button
+            class="secondary"
+            id="back-button"
+            type="button"
+        >
+            ← Сегодня
+        </button>
+
+        <button
+            class="primary"
+            id="save-button"
+            type="button"
+        >
+            Сохранить
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+    const tg = window.Telegram.WebApp;
+
+    tg.ready();
+    tg.expand();
+
+    const cityInput =
+        document.getElementById("city");
+
+    const weatherInput =
+        document.getElementById(
+            "weather-enabled"
+        );
+
+    const message =
+        document.getElementById("message");
+
+
+    async function loadSettings() {
+        if (!tg.initData) {
+            message.textContent =
+                "Откройте настройки из Telegram.";
+
+            message.classList.add("error");
+
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                "/api/telegram/settings/",
+                {
+                    headers: {
+                        "X-Telegram-Init-Data":
+                            tg.initData
+                    }
+                }
+            );
+
+            const payload =
+                await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    payload.error ||
+                    "Ошибка загрузки настроек"
+                );
+            }
+
+            cityInput.value =
+                payload.city || "";
+
+            weatherInput.checked =
+                Boolean(
+                    payload.weather_enabled
+                );
+
+        } catch (error) {
+            message.textContent =
+                error.message;
+
+            message.classList.add(
+                "error"
+            );
+        }
+    }
+
+
+    async function saveSettings() {
+        message.textContent =
+            "Сохраняю...";
+
+        message.classList.remove(
+            "error"
+        );
+
+        try {
+            const response = await fetch(
+                "/api/telegram/settings/",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json",
+
+                        "X-Telegram-Init-Data":
+                            tg.initData
+                    },
+
+                    body: JSON.stringify(
+                        {
+                            city:
+                                cityInput.value.trim(),
+
+                            weather_enabled:
+                                weatherInput.checked
+                        }
+                    )
+                }
+            );
+
+            const payload =
+                await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    payload.error ||
+                    "Ошибка сохранения"
+                );
+            }
+
+            message.textContent =
+                "Настройки сохранены.";
+
+        } catch (error) {
+            message.textContent =
+                error.message;
+
+            message.classList.add(
+                "error"
+            );
+        }
+    }
+
+
+    document.getElementById(
+        "save-button"
+    ).addEventListener(
+        "click",
+        saveSettings
+    );
+
+
+    document.getElementById(
+        "back-button"
+    ).addEventListener(
+        "click",
+        () => {
+            window.location.href =
+                "/telegram/today/?v=3";
+        }
+    );
+
+
+    loadSettings();
+</script>
+
+</body>
+</html>

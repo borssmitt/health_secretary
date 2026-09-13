@@ -1536,26 +1536,14 @@
 
 
     document.getElementById(
-        "secretary-button"
-    ).addEventListener(
-        "click",
-        () => {
-            tg.close();
-        }
-    );
-
-
-    document.getElementById(
-        "settings-button"
-    ).addEventListener(
-        "click",
-        () => {
-            tg.showAlert(
-                "Настройки добавим следующим экраном."
-            );
-        }
-    );
-
+    "settings-button"
+).addEventListener(
+    "click",
+    () => {
+        window.location.href =
+            "/telegram/settings/?v=1";
+    }
+);
 
     loadToday();
 </script>
