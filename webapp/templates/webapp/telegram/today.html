@@ -145,54 +145,46 @@
 
             max-width: 620px;
 
-            font-size: 52px;
-            line-height: 0.98;
+            font-size: 46px;
+            line-height: 1.02;
 
             font-weight: 850;
-            letter-spacing: -2px;
+            letter-spacing: -1.7px;
         }
 
         .hero-row {
-            margin-top: 26px;
+            margin-top: 22px;
 
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 260px;
-            align-items: start;
-
-            gap: 20px;
-        }
-
-        .hero-message {
-            max-width: 370px;
-
-            color: rgba(238, 244, 245, 0.78);
-
-            font-size: 29px;
-            line-height: 1.45;
-
-            font-weight: 400;
+            display: flex;
+            align-items: flex-start;
         }
 
         .weather-card {
-            min-height: 110px;
+            width: fit-content;
+            min-width: 190px;
+            min-height: 82px;
 
-            padding: 22px 24px;
+            padding: 15px 20px;
 
             display: flex;
             align-items: center;
 
-            gap: 18px;
+            gap: 13px;
 
-            border-radius: 40px;
+            border-radius: 28px;
 
             background:
-                rgba(22, 35, 36, 0.70);
+                rgba(13, 29, 32, 0.70);
 
             border:
-                1px solid rgba(255, 255, 255, 0.07);
+                1px solid rgba(255, 255, 255, 0.09);
 
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
+        }
+
+        .weather-card[hidden] {
+            display: none;
         }
 
         .weather-icon {
@@ -368,10 +360,10 @@
         }
 
         .task {
-            min-height: 160px;
+            min-height: 136px;
 
             padding:
-                27px
+                21px
                 22px;
 
             display: grid;
@@ -541,7 +533,7 @@
             padding:
                 10px
                 30px
-                calc(18px + env(safe-area-inset-bottom));
+                calc(24px + env(safe-area-inset-bottom));
 
             background:
                 linear-gradient(
@@ -649,15 +641,7 @@
             }
 
             .hero-title {
-                font-size: 46px;
-            }
-
-            .hero-row {
-                grid-template-columns: 1fr 230px;
-            }
-
-            .hero-message {
-                font-size: 25px;
+                font-size: 42px;
             }
 
             .metrics {
@@ -736,33 +720,23 @@
             }
 
             .hero-title {
-                font-size: 37px;
-                line-height: 1.03;
+                font-size: 34px;
+                line-height: 1.05;
             }
 
             .hero-row {
-                margin-top: 22px;
-
-                grid-template-columns:
-                    1fr
-                    150px;
-
-                gap: 10px;
-            }
-
-            .hero-message {
-                font-size: 22px;
-                line-height: 1.45;
+                margin-top: 18px;
             }
 
             .weather-card {
-                min-height: 88px;
+                min-width: 170px;
+                min-height: 72px;
 
-                padding: 16px 14px;
+                padding: 12px 15px;
 
                 gap: 10px;
 
-                border-radius: 28px;
+                border-radius: 24px;
             }
 
             .weather-icon {
@@ -836,10 +810,10 @@
             }
 
             .task {
-                min-height: 132px;
+                min-height: 110px;
 
                 padding:
-                    22px
+                    17px
                     17px;
 
                 grid-template-columns:
@@ -941,26 +915,29 @@
 
             <div class="hero-row">
 
-                <div class="hero-message">
-                    Забота о себе сегодня —
-                    <br>
-                    завтра
-                </div>
+                <div
+                    class="weather-card"
+                    id="weather-card"
+                    hidden
+                >
 
-                <div class="weather-card">
-
-                    <div class="weather-icon">
+                    <div
+                        class="weather-icon"
+                        id="weather-icon"
+                    >
                         ☾
                     </div>
 
                     <div>
-                        <div class="weather-city">
-                            Киев
-                        </div>
+                        <div
+                            class="weather-city"
+                            id="weather-city"
+                        ></div>
 
-                        <div class="weather-caption">
-                            сегодняшний день
-                        </div>
+                        <div
+                            class="weather-caption"
+                            id="weather-caption"
+                        ></div>
                     </div>
 
                 </div>
@@ -1165,7 +1142,7 @@
                 </div>
 
                 <div class="nav-sub">
-                    план и профиль
+                    город и интерфейс
                 </div>
 
             </div>
@@ -1379,6 +1356,9 @@
         const calories =
             payload.activity?.calories_burned;
 
+        const weather =
+            payload.weather || null;
+
 
         document.getElementById(
             "today-date"
@@ -1420,6 +1400,38 @@
             "calories-count"
         ).textContent =
             calories ?? "—";
+
+
+        const weatherCard =
+            document.getElementById(
+                "weather-card"
+            );
+
+        if (
+            weather &&
+            weather.city
+        ) {
+            document.getElementById(
+                "weather-city"
+            ).textContent =
+                weather.city;
+
+            document.getElementById(
+                "weather-caption"
+            ).textContent =
+                weather.caption ||
+                weather.temperature ||
+                "";
+
+            document.getElementById(
+                "weather-icon"
+            ).textContent =
+                weather.icon || "☾";
+
+            weatherCard.hidden = false;
+        } else {
+            weatherCard.hidden = true;
+        }
 
 
         const percentage =
