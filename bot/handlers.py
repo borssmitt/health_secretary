@@ -725,23 +725,10 @@ async def show_medication_list(target, user):
         )
         return
 
-    lines = ["💊 Мои лекарства:\n"]
-
-    for index, med in enumerate(meds, start=1):
-        line = f"{index}. {med.name}"
-
-        if med.dosage:
-            line += f" — {med.dosage}"
-
-        line += f"\n   🕐 {med.time:%H:%M}"
-
-        lines.append(line)
-
     await target.answer(
-        "\n\n".join(lines),
+        "💊 Мои лекарства:",
         reply_markup=medication_list_keyboard(meds),
     )
-
 
 @router.message(Command("meds"))
 async def cmd_meds(message: Message):
@@ -819,6 +806,11 @@ async def handle_meds_list(callback: CallbackQuery):
         callback.message,
         user,
     )
+
+
+@router.callback_query(F.data.startswith("medinfo:"))
+async def handle_med_info(callback: CallbackQuery):
+    await callback.answer()
 
 @router.callback_query(F.data.startswith("meddelete:ask:"))
 async def handle_med_delete_ask(callback: CallbackQuery):

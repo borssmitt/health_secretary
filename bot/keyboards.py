@@ -178,16 +178,29 @@ def med_taken_keyboard(
     )
 
 def medication_list_keyboard(medications) -> InlineKeyboardMarkup:
-    """Список лекарств с удалением каждого и очисткой всего списка."""
+    """Список лекарств: данные слева, удаление справа."""
     rows = []
 
     for medication in medications:
+        parts = [medication.name]
+
+        if medication.dosage:
+            parts.append(medication.dosage)
+
+        parts.append(f"{medication.time:%H:%M}")
+
+        label = " — ".join(parts)
+
         rows.append(
             [
                 InlineKeyboardButton(
-                    text=f"🗑 {medication.name} — {medication.time:%H:%M}",
+                    text=label,
+                    callback_data=f"medinfo:{medication.id}",
+                ),
+                InlineKeyboardButton(
+                    text="🗑",
                     callback_data=f"meddelete:ask:{medication.id}",
-                )
+                ),
             ]
         )
 
@@ -201,8 +214,9 @@ def medication_list_keyboard(medications) -> InlineKeyboardMarkup:
             ]
         )
 
-    return InlineKeyboardMarkup(inline_keyboard=rows)
-
+    return InlineKeyboardMarkup(
+        inline_keyboard=rows
+    )
 
 def medication_delete_confirm_keyboard(
     medication_id: int,
