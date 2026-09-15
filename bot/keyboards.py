@@ -120,12 +120,6 @@ def medicine_extra_keyboard() -> InlineKeyboardMarkup:
                     callback_data="meds:list",
                 )
             ],
-            [
-                InlineKeyboardButton(
-                    text="⚙️ Настроить приём (расписание)",
-                    callback_data="medsetup:start",
-                )
-            ],
         ]
     )
 

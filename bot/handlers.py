@@ -707,16 +707,37 @@ async def cmd_add_med(message: Message):
     except Exception as e:
         await message.answer(f"Не получилось добавить: {e}")
 
-async def show_medication_list(target, user):
-    @sync_to_async
-    def _get():
-        return list(
-            Medication.objects
-            .filter(user=user, active=True)
-            .order_by("time", "id")
+@sync_to_async
+def get_active_medications(user):
+    return list(
+        Medication.objects
+        .filter(
+            user=user,
+            active=True,
         )
+        .order_by("time", "id")
+    )
 
-    meds = await _get()
+
+async def refresh_medication_list_message(message, user):
+    meds = await get_active_medications(user)
+
+    if not meds:
+        await message.edit_text(
+            "💊 Список лекарств пуст.\n\n"
+            "Добавь лекарство голосом или через /add_med.",
+            reply_markup=None,
+        )
+        return
+
+    await message.edit_text(
+        "💊 Мои лекарства:",
+        reply_markup=medication_list_keyboard(meds),
+    )
+
+async def show_medication_list(target, user):
+
+    meds = await get_active_medications(user)
 
     if not meds:
         await target.answer(
@@ -845,14 +866,13 @@ async def handle_med_delete_ask(callback: CallbackQuery):
 
     await callback.answer()
 
-    await callback.message.answer(
-        f"Удалить «{medication.name}» "
+    await callback.message.edit_text(
+        f"🗑 Удалить «{medication.name}» "
         f"({medication.time:%H:%M})?",
         reply_markup=medication_delete_confirm_keyboard(
             medication.id
         ),
     )
-
 
 @router.callback_query(F.data.startswith("meddelete:confirm:"))
 async def handle_med_delete_confirm(callback: CallbackQuery):
@@ -925,19 +945,14 @@ async def handle_med_delete_confirm(callback: CallbackQuery):
         )
         return
 
-    await callback.answer("Удалено")
-
-    try:
-        await callback.message.edit_reply_markup(
-            reply_markup=None
-        )
-    except Exception:
-        pass
-
-    await callback.message.answer(
-        f"🗑 «{name}» удалено из списка."
+    await callback.answer(
+        f"«{name}» удалено"
     )
 
+    await refresh_medication_list_message(
+        callback.message,
+        user,
+    )
 
 @router.callback_query(F.data == "meddeleteall:ask")
 async def handle_med_delete_all_ask(callback: CallbackQuery):
@@ -961,12 +976,11 @@ async def handle_med_delete_all_ask(callback: CallbackQuery):
 
     await callback.answer()
 
-    await callback.message.answer(
+    await callback.message.edit_text(
         f"⚠️ Удалить все лекарства?\n\n"
         f"Сейчас в списке: {count}.",
         reply_markup=medication_delete_all_confirm_keyboard(),
     )
-
 
 @router.callback_query(F.data == "meddeleteall:confirm")
 async def handle_med_delete_all_confirm(callback: CallbackQuery):
@@ -1028,32 +1042,27 @@ async def handle_med_delete_all_confirm(callback: CallbackQuery):
 
     count = await _delete_all()
 
-    await callback.answer("Готово")
-
-    try:
-        await callback.message.edit_reply_markup(
-            reply_markup=None
-        )
-    except Exception:
-        pass
-
-    await callback.message.answer(
-        f"🧹 Список лекарств очищен.\n"
-        f"Удалено записей: {count}."
+    await callback.answer(
+        f"Удалено: {count}"
     )
 
-
+    await callback.message.edit_text(
+        "💊 Список лекарств пуст.\n\n"
+        "Добавь лекарство голосом или через /add_med.",
+        reply_markup=None,
+    )
 @router.callback_query(F.data == "meddelete:cancel")
 async def handle_med_delete_cancel(callback: CallbackQuery):
+    user = await get_or_create_user(
+        callback.from_user
+    )
+
     await callback.answer("Отменено")
 
-    try:
-        await callback.message.edit_reply_markup(
-            reply_markup=None
-        )
-    except Exception:
-        pass
-
+    await refresh_medication_list_message(
+        callback.message,
+        user,
+    )
 # ---------- нажатия на кнопки разделов ----------
 
 @router.message(F.text.in_(BUTTON_TO_CATEGORY.keys()))
