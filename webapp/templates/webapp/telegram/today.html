@@ -1816,17 +1816,45 @@
         }
     }
 
+    document.getElementById(
+        "secretary-button"
+    ).addEventListener(
+        "click",
+        () => {
+            try {
+                tg.HapticFeedback.impactOccurred(
+                    "light"
+                );
+            } catch (error) {
+                console.debug(
+                    "Haptic feedback unavailable"
+                );
+            }
+
+            tg.close();
+        }
+    );
+
 
     document.getElementById(
-    "settings-button"
-).addEventListener(
-    "click",
-    () => {
-        window.location.href =
-            "/telegram/settings/?v=1";
-    }
-);
+        "settings-button"
+    ).addEventListener(
+        "click",
+        () => {
+            try {
+                tg.HapticFeedback.impactOccurred(
+                    "light"
+                );
+            } catch (error) {
+                console.debug(
+                    "Haptic feedback unavailable"
+                );
+            }
 
+            window.location.href =
+                "/telegram/settings/?v=1";
+        }
+    );
     loadToday();
 </script>
 
